@@ -51,7 +51,7 @@ JavaScript는 **렉시컬 스코프(Lexical Scope)** 를 사용합니다. 즉, �
 
 `let`, `const`도 호이스팅은 되지만, 선언문에 도달하기 전까지는 **TDZ(Temporal Dead Zone)** 에 있어 접근하면 `ReferenceError`가 납니다. `var`는 `undefined`로 초기화되어 에러 없이 읽히기 때문에 버그가 숨기 쉽습니다.[^mdn-let]
 
-클로저는 단순 면접 정의보다, "상태를 캡슐화하는 데 쓰이는 함수"로 연결해서 설명합니다.
+클로저는 "상태를 캡슐화하는 데 쓰이는 함수"로 연결해서 설명합니다.
 
 ```javascript
 function createCounter() {
@@ -115,7 +115,7 @@ console.log("sync");
 // sync → nextTick → promise → timeout → immediate
 ```
 
-이 순서를 설명할 때 두 가지 예외까지 알고 있으면 꼬리질문에 버틸 수 있습니다.
+이 순서에는 꼬리질문으로 이어지는 예외가 두 가지 있습니다.
 
 - **`setTimeout(0)`과 `setImmediate`:** 메인 모듈에서 호출하면 둘의 순서는 프로세스 성능에 따라 달라질 수 있습니다. I/O 콜백 안에서 호출하면 poll 다음이 check 단계이므로 `setImmediate`가 항상 먼저입니다.[^node-event-loop]
 - **ES 모듈(`.mjs` 또는 `"type": "module"`)의 최상위 코드:** 모듈 평가 자체가 Microtask 처리 중에 일어나므로, 최상위에서 예약한 Promise 콜백이 nextTick보다 먼저 실행됩니다. 타이머나 I/O 콜백 안에서는 CommonJS와 같은 순서입니다.[^node-process]
@@ -160,7 +160,7 @@ Node.js는 I/O 종류에 따라 처리 경로가 다릅니다.[^node-dont-block]
 - **타입 안정성 보완:** 규모가 커질수록 TypeScript 같은 보완 수단을 함께 쓰는 경우가 많습니다.
 - **실행 순서 이해:** Promise, `setTimeout`, `process.nextTick` 같은 동작 차이를 이해해야 운영 중 디버깅이 수월합니다.
 
-즉, 백엔드에서 JavaScript를 설명할 때는 문법보다 **이벤트 루프, 비동기 I/O, CPU 작업 한계**를 같이 묶어 말합니다. 동시성 일반론은 [동시성 (Concurrency)](concurrency.md)과 연결됩니다.
+백엔드에서 JavaScript를 설명할 때는 문법보다 **이벤트 루프, 비동기 I/O, CPU 작업 한계**를 같이 묶어 말합니다. 동시성 일반론은 [동시성 (Concurrency)](concurrency.md)에서 다룹니다.
 
 ---
 

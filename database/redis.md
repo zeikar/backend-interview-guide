@@ -26,7 +26,7 @@ nav_order: 12
 
 ## Redis란
 
-**Redis** 는 인메모리 데이터 구조 저장소입니다. 단순 키-값 저장소라기보다, 문자열, 해시, 리스트, 셋, 정렬된 셋, 스트림 같은 다양한 자료구조를 제공하는 것이 큰 특징입니다.[^redis-data-types]
+**Redis** 는 인메모리 데이터 구조 저장소입니다. 문자열, 해시, 리스트, 셋, 정렬된 셋, 스트림 같은 다양한 자료구조를 제공하는 것이 큰 특징입니다.[^redis-data-types]
 
 Redis를 설명할 때 핵심은 다음 세 가지입니다.
 
@@ -43,12 +43,12 @@ Redis 라이선스가 바뀐 뒤 Linux Foundation 산하에서 BSD 라이선스 
 ## Redis의 핵심 특징
 
 - **인메모리 저장:** 디스크 기반 DB보다 지연 시간이 낮은 편입니다.
-- **다양한 자료구조:** 단순 캐시를 넘어 리더보드, 집계, 큐 같은 패턴을 직접 구현하기 좋습니다.[^redis-data-types]
+- **다양한 자료구조:** 리더보드, 집계, 큐 같은 패턴을 직접 구현하기 좋습니다.[^redis-data-types]
 - **선택 가능한 영속성:** RDB 스냅샷과 AOF를 조합하거나 아예 끌 수 있습니다.
 - **간단한 운영 모델:** 단일 인스턴스부터 replica, Sentinel, Cluster까지 확장할 수 있습니다.[^redis-replication][^redis-sentinel]
 - **원자적 명령:** 개별 명령은 원자적으로 실행됩니다.
 
-Redis는 "빠른 캐시"로만 소개하기보다, 자료구조 중심으로 다양한 문제를 풀 수 있는 저장소라는 점까지 같이 설명하는 편이 좋습니다.
+면접에서는 Redis를 자료구조 중심으로 다양한 문제를 풀 수 있는 저장소로 설명합니다.
 
 ---
 
@@ -136,7 +136,7 @@ Redis는 기본적으로 primary-replica 복제를 지원합니다.[^redis-repli
 다만 중요한 제약도 있습니다.
 
 - Redis 복제는 비동기이므로 장애 순간의 acknowledged write가 모두 보존된다고 보장할 수는 없습니다.[^redis-sentinel]
-- 즉, 고가용성과 데이터 보존 보장은 분리해서 생각해야 합니다.
+- 고가용성과 데이터 보존 보장은 분리해서 생각해야 합니다.
 
 ---
 
@@ -179,7 +179,7 @@ SET lock:order:42 <random-token> NX PX 30000
 - **Lease 연장:** 작업 중 주기적으로 TTL을 연장할 수 있지만, 프로세스가 살아 있다고 락이 유지된다고 가정하면 안 됩니다.
 - **Redlock:** 독립된 여러 Redis 노드의 과반에서 락을 얻는 알고리즘입니다. 다만 시계와 타이밍 가정에 기대므로 fencing 없이는 정합성을 보장할 수 없다는 비판(Martin Kleppmann)과 반론(antirez)이 공식 문서에 함께 소개되어 있습니다.[^redis-dlock]
 
-결론적으로 Redis 락은 **중복 실행을 줄이는 효율 목적**에 잘 맞고, 정합성이 핵심이라면 DB의 UNIQUE 제약이나 행 락, 또는 etcd·ZooKeeper 같은 합의 기반 시스템을 쓰고, 그래도 Redis를 쓴다면 fencing token을 함께 두는 편이 안전합니다. DB 쪽 선택지는 [데이터베이스 동시성 제어와 락](concurrency-control-and-locking.md) 문서와 연결됩니다.
+Redis 락은 **중복 실행을 줄이는 효율 목적**에 잘 맞고, 정합성이 핵심이라면 DB의 UNIQUE 제약이나 행 락, 또는 etcd·ZooKeeper 같은 합의 기반 시스템을 쓰고, 그래도 Redis를 쓴다면 fencing token을 함께 두는 편이 안전합니다. DB 쪽 선택지는 [데이터베이스 동시성 제어와 락](concurrency-control-and-locking.md) 문서와 연결됩니다.
 
 ---
 

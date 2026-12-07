@@ -38,7 +38,7 @@ embed와 reference를 언제 고를지 같은 문서 경계 설계는 [NoSQL 데
 
 ## MongoDB의 핵심 특징
 
-- **유연한 스키마:** 컬렉션 내 문서 구조가 완전히 동일할 필요는 없습니다. 스키마가 전혀 없는 구조라기보다, DB가 기본으로 강제하지 않을 뿐이며 필요하면 `$jsonSchema` 검증 규칙을 컬렉션에 걸 수 있습니다.[^mongodb-validation]
+- **유연한 스키마:** 컬렉션 내 문서 구조가 완전히 동일할 필요는 없습니다. 기본적으로는 DB가 스키마를 강제하지 않지만, 필요하면 `$jsonSchema` 검증 규칙을 컬렉션에 걸 수 있습니다.[^mongodb-validation]
 - **문서 단위 모델링:** 자주 함께 조회되는 데이터를 embedding 형태로 한 문서에 묶는 설계가 잘 맞습니다.
 - **단일 문서 원자성:** 한 문서 내부 변경은 원자적으로 처리됩니다.[^mongodb-read-isolation] 여러 문서에 걸친 변경은 다중 문서 트랜잭션으로 처리할 수 있습니다.[^mongodb-transactions]
 - **다양한 읽기/쓰기 보장 조절:** read concern, write concern, read preference 조합에 따라 읽기 일관성과 가용성 특성이 달라집니다.[^mongodb-causal][^mongodb-read-isolation]
@@ -74,7 +74,7 @@ MongoDB의 성능 질문은 대부분 인덱스에서 시작합니다. 인덱스
 - **`w: 1`:** primary에 반영되면 응답합니다. 빠르지만 failover 시 복제되지 않은 쓰기가 롤백될 수 있습니다.
 - **`w: "majority"`:** 데이터를 가진 투표 노드의 과반에 반영된 뒤 응답합니다. failover 뒤에도 살아남는 쓰기입니다.
 
-현재 MongoDB의 **암묵적 기본 write concern은 `w: "majority"`** 입니다. 단, arbiter가 있고 데이터를 가진 투표 노드 수가 투표 과반 이하이면(예: Primary-Secondary-Arbiter 구성) 기본값이 `w: 1`이 됩니다.[^mongodb-write-concern] 그래서 "기본 설정이면 안전한가요?"에는 **배포 구성에 따라 달라진다**고 답하는 편이 정확합니다.
+현재 MongoDB의 **암묵적 기본 write concern은 `w: "majority"`** 입니다. 단, arbiter가 있고 데이터를 가진 투표 노드 수가 투표 과반 이하이면(예: Primary-Secondary-Arbiter 구성) 기본값이 `w: 1`이 됩니다.[^mongodb-write-concern] 그래서 "기본 설정이면 안전한가요?"에는 **배포 구성에 따라 달라진다**고 답합니다.
 
 ---
 

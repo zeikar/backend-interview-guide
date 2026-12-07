@@ -29,7 +29,7 @@ nav_order: 9
 **트랜잭션(Transaction)** 은 데이터베이스에서 하나의 논리적 작업 단위를 안전하게 처리하기 위한 실행 범위입니다. 계좌 이체, 주문 생성, 재고 차감처럼 여러 단계가 모두 성공하거나 모두 실패해야 하는 작업을 묶는 데 사용합니다.
 
 이 문서는 **데이터베이스와 저장소 관점에서 일관성과 트랜잭션을 어떻게 보장할지**를 설명합니다.  
-서비스 전체에서 어떤 일관성 모델을 선택할지, CAP과 분산 ID 같은 시스템 설계 판단은 [분산 시스템](../system-design/distributed-systems.md) 문서와 함께 보면 좋습니다.
+서비스 전체에서 어떤 일관성 모델을 선택할지, CAP과 분산 ID 같은 시스템 설계 판단은 [분산 시스템](../system-design/distributed-systems.md) 문서에서 다룹니다.
 
 예를 들어 계좌 이체는 다음 두 작업이 함께 보장돼야 합니다.
 
@@ -49,7 +49,7 @@ nav_order: 9
 - **Isolation:** 동시에 실행되는 트랜잭션이 서로의 중간 상태를 함부로 보지 않아야 합니다.
 - **Durability:** 커밋된 결과는 장애가 나도 유지돼야 합니다.
 
-면접에서는 ACID를 외우는 것보다, **원자성은 rollback**, **격리성은 락/MVCC**, **지속성은 WAL/redo log 같은 복구 메커니즘**과 연결해서 설명하는 편이 좋습니다. 지속성은 커밋 시 로그를 디스크에 fsync하는 비용과 맞바꾸는 것이라, PostgreSQL `synchronous_commit`이나 MySQL `innodb_flush_log_at_trx_commit`처럼 일부 내구성을 낮춰 처리량을 얻는 설정도 있다는 점까지 말하면 좋습니다.
+면접에서는 ACID를 **원자성은 rollback**, **격리성은 락/MVCC**, **지속성은 WAL/redo log 같은 복구 메커니즘**과 연결해서 설명합니다. 지속성은 커밋 시 로그를 디스크에 fsync하는 비용과 맞바꾸는 것이라, PostgreSQL `synchronous_commit`이나 MySQL `innodb_flush_log_at_trx_commit`처럼 일부 내구성을 낮춰 처리량을 얻는 설정도 있다는 점까지 말하면 좋습니다.
 
 ---
 
@@ -108,7 +108,7 @@ Repeatable Read는 엔진마다 구현이 달라서, 차이를 엔진별로 설�
 
 PostgreSQL과 MySQL InnoDB 모두 MVCC를 기본으로 쓰고 쓰기 충돌에는 행 락을 함께 사용합니다. 차이는 이전 버전을 PostgreSQL은 테이블(heap)에, InnoDB는 undo log에 둔다는 저장 방식입니다. 자세한 비교는 [PostgreSQL / MySQL](postgresql-mysql.md) 문서에서 다룹니다.
 
-실제 면접에서는 여기서 바로 `SELECT ... FOR UPDATE`, 낙관적 잠금, 데드락, `UNIQUE` 제약 기반 중복 방지 같은 꼬리질문으로 이어지는 경우가 많습니다. 이 구현 관점은 [데이터베이스 동시성 제어와 락 (Concurrency Control and Locking)](concurrency-control-and-locking.md) 문서에서 더 직접적으로 다룹니다.
+실제 면접에서는 여기서 바로 `SELECT ... FOR UPDATE`, 낙관적 잠금, 데드락, `UNIQUE` 제약 기반 중복 방지 같은 꼬리질문으로 이어지는 경우가 많습니다. 이 구현 관점은 [데이터베이스 동시성 제어와 락 (Concurrency Control and Locking)](concurrency-control-and-locking.md) 문서에서 다룹니다.
 
 중요한 포인트는 다음입니다.
 
@@ -203,7 +203,7 @@ Saga에서 면접관이 이어서 묻는 지점은 다음 세 가지입니다.
 - **Repeatable Read는 write skew를 막지 못하므로, 여러 행에 걸친 불변식은 Serializable이나 명시적 락으로 지켜야 합니다.**
 - **Lost Update는 locking read, 조건부 `UPDATE`, 낙관적 잠금 중 하나로 막습니다.**
 - **분산 환경에서는 2PC보다 Saga와 최종적 일관성을 선택하는 경우가 많고, Saga는 격리 부재와 보상 실패까지 설계해야 합니다.**
-- **실무에서는 락 경합, 타임아웃, 재시도, 중복 처리까지 함께 설명해야 답변이 강해집니다.**
+- **실무 관점에서는 락 경합, 타임아웃, 재시도, 중복 처리까지 함께 설명합니다.**
 
 ---
 

@@ -25,7 +25,7 @@ nav_order: 16
 
 ## Kafka를 왜 면접에서 묻는가
 
-Kafka는 단순한 큐가 아니라, **높은 처리량을 유지하면서 이벤트를 오래 보존하고 재처리까지 고려하는 분산 로그**로 이해하는 편이 맞습니다.[^kafka-design]
+Kafka는 단순한 큐가 아니라 **높은 처리량을 유지하면서 이벤트를 오래 보존하고 재처리까지 고려하는 분산 로그**에 가깝습니다.[^kafka-design]
 
 면접에서 Kafka를 묻는 이유도 여기에 있습니다.
 
@@ -34,7 +34,7 @@ Kafka는 단순한 큐가 아니라, **높은 처리량을 유지하면서 이�
 - **실패 모델:** 중복, 순서, 재시도, 재처리를 어떻게 다루는지 아는가
 - **운영 지표:** lag, rebalance, ISR, under-replicated partition 같은 상태를 볼 줄 아는가
 
-Kafka를 잘 설명하려면 "메시지를 전달한다"에서 멈추지 말고, **왜 이 시스템이 큐보다 로그에 가깝고, 왜 운영이 어려운지**까지 같이 말해야 합니다.
+Kafka를 설명할 때는 **왜 이 시스템이 큐보다 로그에 가깝고, 왜 운영이 어려운지**까지 같이 말합니다.
 
 이 문서는 [메시징 시스템 (Messaging System)](messaging-system.md) 문서의 Kafka 심화 버전입니다. 큐와 로그의 차이 같은 큰 그림은 그 문서에서 보고, 이벤트 스트림을 언제 쓸지 같은 설계 판단은 [메시징 및 이벤트 기반 아키텍처 (Event-Driven Architecture)](../system-design/event-driven-architecture.md) 문서를 봅니다. 여기서는 Kafka 자체의 동작과 운영을 더 깊게 봅니다.
 
@@ -98,7 +98,7 @@ Kafka는 partition마다 leader replica와 follower replica를 둡니다. produc
 - **Replica가 ISR에서 빠지는 경우:** 장애가 났거나, 너무 늦게 따라오는 경우
 - **복제의 목적:** leader 장애가 나도 커밋된 메시지를 잃지 않기 위함
 
-Kafka의 쓰기 안정성은 `acks`와 `min.insync.replicas`를 같이 봐야 설명이 완성됩니다.[^kafka-producer][^kafka-broker]
+Kafka의 쓰기 안정성을 판단할 때는 `acks`와 `min.insync.replicas`를 같이 봅니다.[^kafka-producer][^kafka-broker]
 
 | **설정** | **의미** | **면접에서의 해석** |
 | --- | --- | --- |
@@ -107,7 +107,7 @@ Kafka의 쓰기 안정성은 `acks`와 `min.insync.replicas`를 같이 봐야 �
 | `acks=all` | ISR 전체 확인을 기다림 | 가장 강한 기본 보장에 가까움 |
 | `min.insync.replicas` | 성공으로 인정할 최소 ISR 수 | `acks=all`과 같이 봐야 의미가 있음 |
 
-실무 답변에서는 "`acks=all`을 쓴다"에서 멈추면 부족합니다.
+`acks=all` 외에도 다음을 함께 봅니다.
 
 - replication factor가 너무 낮으면 실패 내성이 약합니다.
 - `min.insync.replicas`가 낮으면 `acks=all`의 의미가 약해집니다.
@@ -138,14 +138,14 @@ ZooKeeper 기반 클러스터는 먼저 KRaft로 마이그레이션해야 4.x로
 
 ## Producer 관점
 
-Producer는 단순히 `send()`를 호출하는 쪽이 아니라, **순서와 중복을 어떻게 다룰지 결정하는 쪽**입니다.
+Producer는 **순서와 중복을 어떻게 다룰지 결정하는 쪽**입니다.
 
 - **`acks`:** 응답을 어디까지 기다릴지 정합니다.
 - **`retries`:** 일시적 실패를 재시도할지 결정합니다.
 - **`enable.idempotence`:** 중복 전송을 줄이기 위한 설정입니다.
 - **`max.in.flight.requests.per.connection`:** 한 연결에서 미확인 요청을 몇 개까지 보낼지 정합니다.
 
-Kafka 3.0부터 producer 기본값은 `acks=all`, `enable.idempotence=true`입니다.[^kafka-30-upgrade] 즉, 지금은 안전한 쪽이 기본이고 실무 사고는 주로 이 기본값을 성능 때문에 끄거나, 충돌하는 설정을 넣어 멱등성이 조용히 꺼지는 경우에 납니다. 공식 문서는 idempotence가 `acks=all`, `retries>0`, `max.in.flight.requests.per.connection<=5`를 요구하며, 충돌하는 설정이 있고 idempotence를 명시하지 않았으면 idempotence가 비활성화된다고 설명합니다.[^kafka-producer]
+Kafka 3.0부터 producer 기본값은 `acks=all`, `enable.idempotence=true`입니다.[^kafka-30-upgrade] 지금은 안전한 쪽이 기본이고 실무 사고는 주로 이 기본값을 성능 때문에 끄거나, 충돌하는 설정을 넣어 멱등성이 조용히 꺼지는 경우에 납니다. 공식 문서는 idempotence가 `acks=all`, `retries>0`, `max.in.flight.requests.per.connection<=5`를 요구하며, 충돌하는 설정이 있고 idempotence를 명시하지 않았으면 idempotence가 비활성화된다고 설명합니다.[^kafka-producer]
 
 ```properties
 # 손실과 중복을 줄이는 producer 설정 (3.0+ 기본값을 명시적으로 고정)
@@ -169,7 +169,7 @@ Producer에서 자주 하는 실수는 다음입니다.
 - 처리량 튜닝 중 충돌 설정을 넣어 멱등성이 꺼진 것을 모름
 - `acks`와 `min.insync.replicas`의 의미를 섞어서 설명함
 
-면접에서는 "빠르게 보내는 설정"과 "안전하게 보내는 설정"을 구분해서 말하면 좋습니다.
+면접에서는 "빠르게 보내는 설정"과 "안전하게 보내는 설정"을 구분해서 말합니다.
 
 ---
 
@@ -233,7 +233,7 @@ Kafka를 설명할 때 `at-most-once`, `at-least-once`, `exactly-once`를 구분
 
 그래서 실무에서는 at-least-once를 기본으로 두고, 중요한 경로는 idempotency key, unique constraint, transactional outbox 같은 장치와 함께 설계합니다. 구현 패턴은 [분산 데이터 처리](../data-platform/distributed-data-processing.md) 문서에서 다룹니다.
 
-즉, delivery semantics는 "메시지가 한 번만 오느냐"보다, **중복과 손실 중 무엇을 더 견딜지**의 설계 문제로 보는 편이 맞습니다.
+delivery semantics는 "메시지가 한 번만 오느냐"보다 **중복과 손실 중 무엇을 더 견딜지**의 설계 문제입니다.
 
 ---
 
@@ -255,12 +255,12 @@ Kafka를 설명할 때 `at-most-once`, `at-least-once`, `exactly-once`를 구분
 
 - **Kafka는 큐보다 분산 로그에 가깝고, 재처리와 순서 범위를 같이 설명해야 합니다.**
 - **partition이 병렬성과 순서의 경계를 결정하므로, partition 수와 consumer group 크기를 함께 봐야 합니다.**
-- **`acks`, `retries`, `enable.idempotence`, `min.insync.replicas`는 따로가 아니라 한 묶음으로 설명해야 합니다. 3.0부터 `acks=all`과 idempotence가 기본값입니다.**
+- **`acks`, `retries`, `enable.idempotence`, `min.insync.replicas`는 한 묶음으로 설명해야 합니다. 3.0부터 `acks=all`과 idempotence가 기본값입니다.**
 - **메타데이터는 ZooKeeper가 아니라 KRaft controller quorum이 관리하며, 4.0부터 ZooKeeper 모드는 제거되었습니다.**
 - **exactly-once는 transactional producer, offset을 포함한 transaction, `read_committed` 조합으로 Kafka 내부 구간에서 성립합니다.**
 - **consumer는 offset commit과 rebalance를 이해하고 있어야 합니다.**
-- **실무형 답변은 delivery semantics, lag, hot partition, ISR shrink까지 포함합니다.**
-- **Kafka를 메시징 시스템 일반론으로만 답하면 약하고, 운영·복제·offset까지 들어가야 강해집니다.**
+- **delivery semantics, lag, hot partition, ISR shrink까지 함께 설명합니다.**
+- **Kafka를 설명할 때는 메시징 시스템 일반론에 더해 운영, 복제, offset까지 다룹니다.**
 
 ---
 

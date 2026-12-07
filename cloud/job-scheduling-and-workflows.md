@@ -26,8 +26,7 @@ nav_order: 12
 
 ## 작업 스케줄링과 워크플로우를 왜 묻는가
 
-백엔드 면접에서 이 주제는  
-"cron을 써봤는가"를 묻는 문제로 끝나지 않습니다.
+백엔드 면접에서 이 주제는 "cron을 써봤는가"를 묻는 문제로 끝나지 않습니다.
 
 보통 다음 질문으로 이어집니다.
 
@@ -36,21 +35,15 @@ nav_order: 12
 - 여러 단계를 가진 배치 흐름을 어떻게 관리할 것인가
 - 오래 걸리는 작업 상태를 어떻게 추적할 것인가
 
-즉, 핵심은  
-**백그라운드 작업을 단순 스크립트가 아니라 운영 가능한 워크플로우로 설명할 수 있는가**입니다.
+핵심은 **백그라운드 작업을 운영 가능한 워크플로우로 설명할 수 있는가**입니다.
 
-분산 비동기 처리 관점은 [메시징 시스템 (Messaging System)](messaging-system.md),  
-배포 자동화 관점은 [배포 전략과 CI/CD (Deployment Strategies and CI/CD)](ci-cd-and-deployment.md),  
-Outbox·CDC 같은 데이터 전파 구현은 [분산 데이터 처리 (Distributed Data Processing)](../data-platform/distributed-data-processing.md) 문서와 같이 보면 좋습니다.
-HTTP API, 워커, 메시지 소비자에서 재시도를 어디에 둘지와 멱등성 일반론은 [멱등성과 재시도 (Idempotency and Retry)](../system-design/idempotency-and-retry.md) 문서와 같이 보면 연결이 좋습니다.
-timeout, retry, circuit breaker를 한 세트의 복원력 패턴으로 설명하려면 [복원력 패턴 (Resilience Patterns)](../system-design/resilience-patterns.md) 문서와 함께 보면 좋습니다.
+분산 비동기 처리는 [메시징 시스템 (Messaging System)](messaging-system.md), 배포 자동화는 [배포 전략과 CI/CD (Deployment Strategies and CI/CD)](ci-cd-and-deployment.md), Outbox·CDC 같은 데이터 전파 구현은 [분산 데이터 처리 (Distributed Data Processing)](../data-platform/distributed-data-processing.md) 문서에서 다룹니다. HTTP API, 워커, 메시지 소비자에서 재시도를 어디에 둘지와 멱등성 일반론은 [멱등성과 재시도 (Idempotency and Retry)](../system-design/idempotency-and-retry.md) 문서를, timeout, retry, circuit breaker를 한 세트로 묶은 복원력 패턴은 [복원력 패턴 (Resilience Patterns)](../system-design/resilience-patterns.md) 문서를 참고합니다.
 
 ---
 
 ## 작업 스케줄링이란
 
-작업 스케줄링은  
-정해진 시점이나 조건에 맞춰 백그라운드 작업을 실행하는 운영 방식입니다.
+작업 스케줄링은 정해진 시점이나 조건에 맞춰 백그라운드 작업을 실행하는 운영 방식입니다.
 
 대표 예시는 다음과 같습니다.
 
@@ -59,7 +52,7 @@ timeout, retry, circuit breaker를 한 세트의 복원력 패턴으로 설명�
 - 업로드 후 썸네일 생성
 - 보고서 생성과 메일 발송
 
-"배치 돌립니다"에서 멈추지 말고 **언제 실행되는지, 실패 시 어떻게 다시 시도하는지, 어디서 상태를 보는지**를 같이 설명합니다.
+**언제 실행되는지, 실패 시 어떻게 다시 시도하는지, 어디서 상태를 보는지**를 같이 설명합니다.
 
 ---
 
@@ -119,7 +112,7 @@ spec:
               image: example/settlement:1.4.2
 ```
 
-공식 문서도 CronJob이 상황에 따라 작업을 두 번 만들거나 만들지 않을 수 있으므로 작업을 멱등하게 정의하라고 안내합니다.[^k8s-cronjob] 그래서 "한 번만 돌게 막는다"와 "두 번 돌아도 결과가 같게 만든다"를 함께 설명해야 답이 완성됩니다.
+공식 문서도 CronJob이 상황에 따라 작업을 두 번 만들거나 만들지 않을 수 있으므로 작업을 멱등하게 정의하라고 안내합니다.[^k8s-cronjob] 그래서 "한 번만 돌게 막는다"와 "두 번 돌아도 결과가 같게 만든다"를 함께 설명합니다.
 
 ### Batch Job
 
@@ -132,9 +125,7 @@ batch job은 보통 큰 데이터 집합을 한 번에 처리하는 작업입니
 
 이 경우에는 실행 시간, 처리량, 재시작 가능성까지 같이 봐야 합니다.
 
-데이터 플랫폼 관점에서 batch job을 더 넓게 설명하려면  
-[하둡 생태계 (Hadoop Ecosystem)](../data-platform/hadoop-ecosystem.md) 문서와 연결해 분산 저장/실행 계층을 같이 말할 수 있고,  
-실시간 집계와 event time, watermark까지 가면 [스트림 처리 (Stream Processing)](../data-platform/stream-processing.md) 문서와 이어집니다.
+데이터 플랫폼 관점에서 batch job을 더 넓게 설명하려면 [하둡 생태계 (Hadoop Ecosystem)](../data-platform/hadoop-ecosystem.md) 문서와 연결해 분산 저장/실행 계층을 같이 말할 수 있고, 실시간 집계와 event time, watermark까지 가면 [스트림 처리 (Stream Processing)](../data-platform/stream-processing.md) 문서와 이어집니다.
 
 ### Queue Worker
 
@@ -145,7 +136,7 @@ queue worker는 작업을 메시지나 큐로 받아 처리합니다.
 - webhook 재시도
 - 대량 요청 완충
 
-정리하면 **정해진 시간 기반 작업은 scheduler, 이벤트 기반 작업은 queue worker**가 자연스럽습니다.
+정리하면 **정해진 시간 기반 작업은 scheduler, 이벤트 기반 작업은 queue worker**가 주로 맡습니다.
 
 ---
 
@@ -171,13 +162,13 @@ queue worker는 작업을 메시지나 큐로 받아 처리합니다.
 
 Temporal 같은 durable execution 엔진이 며칠짜리 워크플로우를 이어 갈 수 있는 이유는, 각 단계의 결과를 이벤트 히스토리로 저장해 두고 워커가 죽으면 히스토리를 재생해 상태를 복원하기 때문입니다. 그래서 워크플로우 코드는 결정적(deterministic)이어야 하고, 외부 API 호출이나 DB 조회처럼 실행마다 결과가 달라질 수 있는 일은 재생 경로 밖에서 실행되는 activity로 분리해야 합니다.[^temporal-determinism]
 
-즉, scheduler는 **언제 시작할지**, orchestrator는 **어떤 단계로 진행할지**를 다루는 편이 자연스럽습니다.
+scheduler는 **언제 시작할지**, orchestrator는 **어떤 단계로 진행할지**를 다룹니다.
 
 ---
 
 ## Retry와 Backoff
 
-백그라운드 작업은 실패를 전제로 설계하는 편이 좋습니다.
+백그라운드 작업은 실패를 전제로 설계합니다.
 
 대표 패턴은 다음과 같습니다.
 
@@ -239,8 +230,7 @@ Temporal 같은 durable execution 엔진이 며칠짜리 워크플로우를 이�
 - 진행률 조회 API 제공
 - 완료 후 다운로드 링크 제공
 
-즉, long-running job은  
-**한 번에 끝나는 함수 호출이 아니라 상태를 가진 작업 객체처럼 다루는 편이 자연스럽습니다**.
+long-running job은 **한 번에 끝나는 함수 호출이 아니라 상태를 가진 작업 객체처럼** 다룹니다.
 
 ---
 
@@ -259,7 +249,7 @@ Temporal 같은 durable execution 엔진이 며칠짜리 워크플로우를 이�
 
 로그만 보지 말고 **실패율, 지연, 적체, 누락 실행을 메트릭으로 잡고 경보를 둡니다.** 특히 "실행되지 않음"은 에러 로그가 남지 않으므로, 마지막 성공 시각을 메트릭으로 내보내고 기준 시간이 지나면 알리는 방식으로 잡습니다.
 
-관측성 일반론은 [로깅 및 모니터링 (Logging & Monitoring)](logging-monitoring.md) 문서와 같이 보면 좋습니다.
+관측성 일반론은 [로깅 및 모니터링 (Logging & Monitoring)](logging-monitoring.md) 문서에서 다룹니다.
 
 ---
 
@@ -272,7 +262,7 @@ Temporal 같은 durable execution 엔진이 며칠짜리 워크플로우를 이�
 | 워크플로우 엔진 도입 | 복잡한 단계 관리와 가시성 향상 | 운영 복잡도와 러닝커브 증가 |
 | 긴 배치를 잘게 분할 | 재시작과 확장에 유리 | 설계와 상태 관리가 복잡해짐 |
 
-도구 이름보다 **작업 복잡도와 실패 양상에 맞게 cron, queue, workflow를 어디까지 쓸지 정한다**고 설명합니다.
+**작업 복잡도와 실패 양상에 맞게 cron, queue, workflow를 어디까지 쓸지 정한다**고 설명합니다.
 
 ---
 
@@ -281,8 +271,8 @@ Temporal 같은 durable execution 엔진이 며칠짜리 워크플로우를 이�
 - **cron, batch, queue worker는 실행 조건과 운영 방식이 다릅니다.**
 - **여러 인스턴스의 cron 중복 실행은 플랫폼 스케줄러, 분산 락, `concurrencyPolicy`로 막고, 그래도 작업은 멱등하게 만듭니다.**
 - **scheduler는 시작 시점, workflow orchestrator는 단계와 상태 전이를 다룹니다.**
-- **retry는 무조건 많이 하는 것이 아니라 backoff와 중단 기준을 같이 둬야 합니다.**
-- **long-running job은 상태 추적, 재시작, timeout까지 같이 설명해야 답변이 강해집니다.**
+- **retry는 backoff와 중단 기준을 같이 둬야 합니다.**
+- **long-running job을 설명할 때는 상태 추적, 재시작, timeout까지 같이 다룹니다.**
 
 ---
 

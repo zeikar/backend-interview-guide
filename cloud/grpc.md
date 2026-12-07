@@ -25,10 +25,9 @@ nav_order: 17
 
 ## gRPC란
 
-**gRPC** 는 Google이 시작한 고성능 RPC 프레임워크로, 여러 환경과 언어에서 서비스 간 호출을 효율적으로 만들기 위한 기술입니다.[^grpc-home] 이름의 'g'를 "Google"로 풀어 설명하는 경우가 많지만 공식 정의는 아닙니다. 공식 저장소는 'g'의 의미가 릴리스마다 다르다고 밝히며, 1.0에서는 "gRPC" 자신을 가리키는 재귀 약어였습니다.[^grpc-g]  
-gRPC는 "HTTP API를 설계한다"보다 **원격 함수를 정의하고 호출한다**는 모델에 가깝습니다.
+**gRPC** 는 Google이 시작한 고성능 RPC 프레임워크로, 여러 환경과 언어에서 서비스 간 호출을 효율적으로 만들기 위한 기술입니다.[^grpc-home] 이름의 'g'를 "Google"로 풀어 설명하는 경우가 많지만 공식 정의는 아닙니다. 공식 저장소는 'g'의 의미가 릴리스마다 다르다고 밝히며, 1.0에서는 "gRPC" 자신을 가리키는 재귀 약어였습니다.[^grpc-g] gRPC는 "HTTP API를 설계한다"보다 **원격 함수를 정의하고 호출한다**는 모델에 가깝습니다.
 
-이 문서는 **RPC 계약과 전송 모델, 그리고 운영에서 부딪히는 문제**에 집중합니다. REST와 gRPC 중 무엇을 고를지 같은 API 설계 판단은 [API 설계 (API Design)](../system-design/api-design.md), JSON, Protocol Buffers, Avro 같은 포맷 자체의 선택과 호환성 문제는 [직렬화 (Serialization)](../programming/serialization.md) 문서가 더 직접적인 심화 자료입니다.
+이 문서는 **RPC 계약과 전송 모델, 그리고 운영에서 부딪히는 문제**에 집중합니다. REST와 gRPC 중 무엇을 고를지 같은 API 설계 판단은 [API 설계 (API Design)](../system-design/api-design.md), JSON, Protocol Buffers, Avro 같은 포맷 자체의 선택과 호환성 문제는 [직렬화 (Serialization)](../programming/serialization.md) 문서에서 다룹니다.
 
 예를 들어 REST에서는 `/users/123` 같은 리소스 중심으로 접근하지만, gRPC에서는 `GetUser`, `CreateOrder` 같은 RPC 메서드를 정의해 호출합니다.
 
@@ -71,7 +70,7 @@ gRPC는 네 가지 호출 방식을 지원합니다.[^grpc-intro]
 | Client Streaming | 요청 여러 개, 응답 1개 | 로그 업로드, 센서 데이터 전송 |
 | Bidirectional Streaming | 요청/응답 모두 스트리밍 | 채팅, 실시간 협업 |
 
-REST와 비교했을 때 gRPC가 자주 거론되는 이유도 이 스트리밍 모델 때문입니다. 특히 서비스 간 장시간 연결이나 양방향 데이터 흐름에서는 gRPC가 더 자연스럽습니다.
+REST와 비교했을 때 gRPC가 자주 거론되는 이유도 이 스트리밍 모델 때문입니다. 특히 서비스 간 장시간 연결이나 양방향 데이터 흐름에서는 gRPC가 더 잘 맞습니다.
 
 ---
 
@@ -107,7 +106,7 @@ Protocol Buffers의 기본값, presence, schema evolution 같은 세부 포맷 �
 - **외부 공개 API:** REST가 더 단순하고 디버깅/문서화가 쉽습니다.
 - **내부 서비스 간 통신:** gRPC가 타입 안정성과 성능 면에서 유리할 수 있습니다.
 
-즉, 둘은 경쟁 기술이라기보다 **대개 적용 레이어가 다른 기술입니다.**
+둘은 경쟁 기술이라기보다 **대개 적용 레이어가 다른 기술입니다.**
 
 ---
 
@@ -156,7 +155,7 @@ gRPC는 기본으로 deadline을 설정하지 않으므로, 지정하지 않으�
 
 ## 면접 포인트
 
-- **gRPC는 Protocol Buffers + 코드 생성 + HTTP/2 기반 RPC 프레임워크로 설명하는 것이 깔끔합니다.**
+- **gRPC는 Protocol Buffers + 코드 생성 + HTTP/2 기반 RPC 프레임워크로 설명합니다.**
 - **성능 장점은 바이너리 직렬화와 HTTP/2에서 오지만, 실제 차이는 워크로드에 따라 달라진다고 설명합니다.**
 - **내부 서비스 통신에는 강하지만, 외부 공개 API는 REST가 더 자연스러운 경우가 많습니다.**
 - **스트리밍과 타입 안정성이 gRPC의 큰 강점입니다.**

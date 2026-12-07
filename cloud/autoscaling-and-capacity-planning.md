@@ -35,13 +35,11 @@ nav_order: 9
 - 스케일링이 너무 자주 일어나면 어떻게 막는가
 - 비용을 아끼면서도 장애를 막으려면 어느 정도 여유 용량을 둘 것인가
 
-즉, 이 문서의 핵심은  
-**오토스케일링을 기능이 아니라 운영 정책으로 설명할 수 있는가**입니다.
+이 문서의 핵심은 **오토스케일링을 운영 정책으로 설명할 수 있는가**입니다.
 
 이 문서는 스케일링 신호, 정책, 용량 계산을 **어떻게 구성하고 운영하는지**를 다룹니다. 수직/수평 확장 중 무엇을 택하고 병목이 어디로 옮겨 가는지 같은 설계 판단은 [확장성 (Scalability)](../system-design/scalability.md)에서 다룹니다.
 
-배포와 운영 자동화 관점은 [배포 전략과 CI/CD (Deployment Strategies and CI/CD)](ci-cd-and-deployment.md),  
-플랫폼 관점은 [Kubernetes](kubernetes.md) 와 같이 보면 연결이 좋습니다.
+배포와 운영 자동화 관점은 [배포 전략과 CI/CD (Deployment Strategies and CI/CD)](ci-cd-and-deployment.md), 플랫폼 관점은 [Kubernetes](kubernetes.md) 문서에서 다룹니다.
 
 ---
 
@@ -55,8 +53,7 @@ nav_order: 9
 - 노드 자체 수를 늘리거나 줄이는가
 - 한 인스턴스의 CPU / 메모리 크기를 조정하는가
 
-"CPU 70% 넘으면 늘립니다"는 설정값일 뿐입니다.  
-**어떤 병목을 어떤 신호로 감지해서 어느 층을 늘릴지**를 말해야 정책 설명이 됩니다.
+오토스케일링 정책을 설명할 때는 **어떤 병목을 어떤 신호로 감지해서 어느 층을 늘릴지**를 말합니다.
 
 ---
 
@@ -116,7 +113,7 @@ scale out은 분산 전제를 더 많이 요구하지만, 운영상 더 일반�
 
 다만 latency를 스케일링 신호로 쓸 때는 함정이 있습니다. 지연의 원인이 하위 DB라면, latency를 보고 API 서버를 늘릴수록 DB 연결과 쿼리가 더 몰려 상황이 악화됩니다. latency는 사용자 영향을 알려 주는 좋은 신호지만, 늘릴 대상이 그 지연의 원인인지 먼저 확인해야 합니다.
 
-`CPU 70%` 같은 숫자보다 **이 워크로드의 병목이 CPU인지, I/O인지, 대기열인지 먼저 본다**는 순서가 답변의 핵심입니다.
+`CPU 70%` 같은 숫자를 정하기 전에 **이 워크로드의 병목이 CPU인지, I/O인지, 대기열인지 먼저 봅니다**.
 
 ---
 
@@ -172,8 +169,7 @@ VPA(Vertical Pod Autoscaler)는 파드의 요청 자원을 조정합니다.[^k8s
 
 Cluster Autoscaler는 노드 자체를 조정합니다.[^k8s-ca]
 
-예를 들어 HPA가 파드를 늘렸는데 빈 노드가 없다면,  
-문제는 파드 수가 아니라 클러스터 용량입니다.
+예를 들어 HPA가 파드를 늘렸는데 빈 노드가 없다면, 문제는 파드 수가 아니라 클러스터 용량입니다.
 
 Cluster Autoscaler는 미리 정의한 노드 그룹 단위로 노드를 늘립니다. 노드 그룹 없이 Pending Pod의 요구 사항을 보고 맞는 인스턴스 타입을 바로 골라 띄우는 Karpenter 같은 대안도 있어, 노드 확보가 느리거나 인스턴스 타입을 유연하게 쓰고 싶을 때 검토합니다.[^karpenter]
 
@@ -192,11 +188,9 @@ Cluster Autoscaler는 미리 정의한 노드 그룹 단위로 노드를 늘립�
 - **큐 완충:** 갑작스러운 입력을 비동기 처리로 흡수
 - **캐시 / CDN 활용:** 원본 계층 부하를 줄임
 
-좋은 운영은 "오토스케일링이 있으니 괜찮다"가 아니라  
-**예측 가능한 피크는 미리 대비하고, 예측 불가능한 피크는 자동 대응으로 받는다**는 구조입니다.
+좋은 운영은 **예측 가능한 피크는 미리 대비하고, 예측 불가능한 피크는 자동 대응으로 받는** 구조입니다.
 
-관련 캐시 관점은 [캐싱 전략 (Caching Strategy)](../system-design/caching-strategy.md),  
-Edge 계층 관점은 [API Gateway와 Edge 패턴 (API Gateway and Edge Patterns)](api-gateway-and-edge-patterns.md) 문서와 같이 보면 좋습니다.
+캐시는 [캐싱 전략 (Caching Strategy)](../system-design/caching-strategy.md), Edge 계층은 [API Gateway와 Edge 패턴 (API Gateway and Edge Patterns)](api-gateway-and-edge-patterns.md) 문서에서 다룹니다.
 
 ---
 
@@ -217,8 +211,7 @@ Edge 계층 관점은 [API Gateway와 Edge 패턴 (API Gateway and Edge Patterns
 - 최소 replica와 최소 노드 수를 너무 공격적으로 줄이지 않음
 - readiness가 끝나기 전에는 트래픽을 받지 않게 함
 
-즉, 오토스케일링은 빠를수록 좋은 것이 아니라  
-**너무 늦지 않으면서도, 너무 민감하지 않게 조정하는 문제**입니다.
+오토스케일링은 **너무 늦지 않으면서도 너무 민감하지 않게** 조정해야 합니다.
 
 ---
 
@@ -243,7 +236,7 @@ Edge 계층 관점은 [API Gateway와 Edge 패턴 (API Gateway and Edge Patterns
 - 목표 여유율을 정함
 - 장애 상황을 포함한 최소 용량을 계산
 
-근거는 추측이 아니라 측정에서 나와야 하고, 다음을 기준으로 설명하면 더 실무형 답변이 됩니다.
+근거는 측정에서 나와야 하고, 다음을 기준으로 설명합니다.
 
 - 부하 테스트 결과
 - 실제 트래픽 추이

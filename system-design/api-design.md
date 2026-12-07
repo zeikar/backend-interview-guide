@@ -27,9 +27,9 @@ nav_order: 14
 
 **API 설계(API Design)** 는 서비스 내부 기능을 외부나 다른 서비스가 안정적으로 사용할 수 있도록 인터페이스를 정의하는 작업입니다.
 
-이 문서는 **계약 모델과 인터페이스 경계**에 집중합니다. 레이트 리밋의 기준 단위와 알고리즘은 [레이트 리미팅 (Rate Limiting)](rate-limiting.md), timeout/retry/circuit breaker 정책은 [복원력 패턴 (Resilience Patterns)](resilience-patterns.md), 포맷 호환성은 [직렬화 (Serialization)](../programming/serialization.md), Gateway에서 인증·라우팅·BFF를 어떻게 운영할지는 [API Gateway와 Edge 패턴 (API Gateway and Edge Patterns)](../cloud/api-gateway-and-edge-patterns.md) 문서를 함께 보면 더 직접적입니다.
+이 문서는 **계약 모델과 인터페이스 경계**에 집중합니다. 레이트 리밋의 기준 단위와 알고리즘은 [레이트 리미팅 (Rate Limiting)](rate-limiting.md), timeout/retry/circuit breaker 정책은 [복원력 패턴 (Resilience Patterns)](resilience-patterns.md), 포맷 호환성은 [직렬화 (Serialization)](../programming/serialization.md), Gateway에서 인증·라우팅·BFF를 어떻게 운영할지는 [API Gateway와 Edge 패턴 (API Gateway and Edge Patterns)](../cloud/api-gateway-and-edge-patterns.md)에서 다룹니다.
 
-좋은 API는 단순히 동작만 하는 것이 아니라 다음을 만족해야 합니다.
+좋은 API는 다음을 만족해야 합니다.
 
 - **이해하기 쉬움:** 이름과 구조만 봐도 의도가 드러남
 - **일관성:** 비슷한 패턴이 반복되어 학습 비용이 낮음
@@ -42,8 +42,7 @@ API는 클라이언트와 서버 사이의 계약이기 때문에, 한 번 공�
 
 ## 좋은 API가 가져야 할 기준
 
-면접에서는 "좋은 API란 무엇인가"를 물을 때가 많습니다.  
-보통 다음 기준으로 설명하면 안정적입니다.
+면접에서 "좋은 API란 무엇인가"를 물으면 보통 다음 기준으로 설명합니다.
 
 - **명확한 리소스 또는 작업 모델**
 - **예측 가능한 요청/응답 형식**
@@ -52,8 +51,7 @@ API는 클라이언트와 서버 사이의 계약이기 때문에, 한 번 공�
 - **인증과 인가 처리 위치**
 - **멱등성, 복원력 정책, 레이트 리밋 고려**
 
-즉, API 설계는 URL 몇 개 정하는 문제가 아니라  
-**클라이언트가 오래 안전하게 호출할 수 있는 계약을 만드는 작업**입니다.
+API 설계는 URL 몇 개 정하는 문제가 아니라 **클라이언트가 오래 안전하게 호출할 수 있는 계약을 만드는 작업**입니다.
 
 ---
 
@@ -93,7 +91,7 @@ REST 스타일에서는 보통 리소스를 URI로 표현하고 HTTP 메서드 �
 
 ## REST, GraphQL, gRPC 비교
 
-API 방식은 하나가 절대적으로 우월한 것이 아니라 사용 맥락에 따라 달라집니다.
+어떤 API 방식이 맞는지는 사용 맥락에 따라 달라집니다.
 
 | **항목** | **REST** | **GraphQL** | **gRPC** |
 | --- | --- | --- | --- |
@@ -125,7 +123,7 @@ gRPC는 `.proto` 파일로 서비스와 메시지를 정의하고, 이를 바탕
 
 브라우저에서 gRPC 서비스를 직접 호출해야 하면 gRPC-Web 같은 브라우저용 변형과 변환 프록시를 두는 방법이 있습니다.[^grpc-web] 다만 공개 API라면 REST를 외부 계약으로 두고, 내부 서비스 사이에서만 gRPC를 쓰는 구성이 더 흔합니다.
 
-관련 세부 주제는 [gRPC](../cloud/grpc.md) 문서와 함께 설명하면 좋습니다. JSON, Protocol Buffers, schema evolution 같은 포맷 관점은 [직렬화 (Serialization)](../programming/serialization.md) 문서가 더 직접적입니다.
+gRPC 세부 주제는 [gRPC](../cloud/grpc.md)에서, JSON, Protocol Buffers, schema evolution 같은 포맷 관점은 [직렬화 (Serialization)](../programming/serialization.md)에서 다룹니다.
 
 ---
 
@@ -145,8 +143,7 @@ API는 한 번 공개되면 쉽게 없앨 수 없기 때문에 버전 관리 전
 | 헤더 버전 | URI를 깔끔하게 유지 가능 | 디버깅과 문서화가 더 어려울 수 있음 |
 | 필드 확장 중심 | 클라이언트 충격을 줄이기 쉬움 | 하위 호환 원칙을 엄격히 지켜야 함 |
 
-실무에서는 "모든 변경마다 새 버전"보다  
-**breaking change에만 버전을 올리고, 나머지는 호환 가능한 확장으로 처리**하는 경우가 많습니다.
+실무에서는 **breaking change에만 버전을 올리고, 나머지는 호환 가능한 확장으로 처리**하는 경우가 많습니다.
 
 "구버전은 어떻게 내리나요?"라는 꼬리질문에는 폐기 일정을 응답 헤더로 알리는 방법을 말할 수 있습니다. `Deprecation` 헤더로 폐기 예정임을, `Sunset` 헤더로 응답을 중단할 시점을 알리고, 그 기간 동안 구버전 호출량을 지표로 보며 클라이언트 이전을 유도합니다.[^rfc9745][^rfc8594]
 
@@ -154,8 +151,7 @@ API는 한 번 공개되면 쉽게 없앨 수 없기 때문에 버전 관리 전
 
 ## 멱등성과 오류 처리
 
-분산 시스템에서 API는 네트워크 오류로 재시도될 수 있습니다.  
-그래서 **멱등성(Idempotency)** 과 오류 처리 전략이 중요합니다.
+분산 시스템에서 API는 네트워크 오류로 재시도될 수 있으므로 **멱등성(Idempotency)** 과 오류 처리 전략이 중요합니다.
 
 RFC 9110은 `PUT`, `DELETE`, 그리고 safe method를 멱등한 메서드로 정의합니다.[^rfc9110]
 
@@ -167,7 +163,7 @@ RFC 9110은 `PUT`, `DELETE`, 그리고 safe method를 멱등한 메서드로 정
 
 이런 요청은 `POST` 이더라도 **Idempotency-Key** 같은 별도 키를 두어 중복 처리를 막는 경우가 많습니다.
 
-HTTP 메서드 의미와 비즈니스 멱등성을 어떻게 나눌지, `Idempotency-Key` 저장 전략을 더 깊게 보려면 [멱등성과 재시도 (Idempotency and Retry)](idempotency-and-retry.md) 문서를 같이 보면 좋습니다. timeout budget, retryable error, circuit breaker 같은 복원력 일반론은 [복원력 패턴 (Resilience Patterns)](resilience-patterns.md) 문서와 연결하면 좋습니다.
+HTTP 메서드 의미와 비즈니스 멱등성을 나누는 방법과 `Idempotency-Key` 저장 전략은 [멱등성과 재시도 (Idempotency and Retry)](idempotency-and-retry.md)에서, timeout budget, retryable error, circuit breaker 같은 복원력 일반론은 [복원력 패턴 (Resilience Patterns)](resilience-patterns.md)에서 다룹니다.
 
 오류 처리 시에는 다음을 같이 설계해야 합니다.
 
@@ -178,8 +174,7 @@ HTTP 메서드 의미와 비즈니스 멱등성을 어떻게 나눌지, `Idempot
 
 오류 응답 형식은 서비스마다 새로 만들기보다 RFC 9457의 **Problem Details** 형식(`application/problem+json`)을 따르면 클라이언트가 공통 방식으로 처리할 수 있습니다. `type`, `title`, `status`, `detail`, `instance` 같은 표준 필드에 서비스 고유 오류 코드를 확장 필드로 덧붙입니다.[^rfc9457]
 
-API 오류 응답은 "에러가 났다"에서 멈추지 말고  
-**왜 실패했고, 클라이언트가 재시도해야 하는지 수정해야 하는지**를 구분해 줘야 합니다.
+API 오류 응답은 **왜 실패했고, 클라이언트가 재시도해야 하는지 수정해야 하는지**를 구분해 줘야 합니다.
 
 ---
 
@@ -200,8 +195,7 @@ API 설계 시 자주 보는 실수는 다음입니다.
 - 필터 조합이 너무 자유로워 DB 인덱스를 못 탐
 - 응답 필드가 과도하게 큼
 
-즉, 조회 API는 프론트엔드 편의성만이 아니라  
-**DB 실행 계획과 캐시 전략까지 같이 고려한 설계**여야 합니다.
+조회 API는 프론트엔드 편의성뿐 아니라 **DB 실행 계획과 캐시 전략까지 같이 고려한 설계**여야 합니다.
 
 ---
 
@@ -224,10 +218,9 @@ API Gateway에서 자주 담당하는 역할은 다음과 같습니다.
 - 서비스별 예외 로직이 과도하게 섞일 수 있음
 - 디버깅 경로가 복잡해질 수 있음
 
-그래서 일반적으로는 **공통 정책은 Gateway**,  
-**도메인 규칙과 세부 권한은 각 서비스**에서 처리하는 편이 균형이 좋습니다.
+그래서 일반적으로는 **공통 정책은 Gateway**, **도메인 규칙과 세부 권한은 각 서비스**에서 처리하는 편이 균형이 좋습니다.
 
-레이트 리밋의 기준 단위, burst 허용, `429`와 `Retry-After` 같은 상세 정책은 [레이트 리미팅 (Rate Limiting)](rate-limiting.md) 문서가 더 직접적인 심화 자료입니다.
+레이트 리밋의 기준 단위, burst 허용, `429`와 `Retry-After` 같은 세부 정책은 [레이트 리미팅 (Rate Limiting)](rate-limiting.md)에서 다룹니다.
 
 ---
 
@@ -237,14 +230,13 @@ API Gateway에서 자주 담당하는 역할은 다음과 같습니다.
 - **GraphQL:** 클라이언트 유연성이 좋지만, 운영 통제가 어려워질 수 있습니다.
 - **gRPC:** 내부 서비스 계약과 성능에 강하지만, 외부 공개 API에는 진입 장벽이 있을 수 있습니다.
 
-또한 API 설계는 "예쁘게 설계하는 일"보다 다음의 균형 문제입니다.
+API 설계는 다음 사이에서 균형을 잡는 문제이기도 합니다.
 
 - 단순성 vs 유연성
-- 즉시 개발 속도 vs 장기 호환성
+- 초기 개발 속도 vs 장기 호환성
 - 공개 API 안정성 vs 내부 API 최적화
 
-좋은 답변은 특정 스타일을 신앙처럼 밀지 않고,  
-**누가 쓰는 API인지와 어떤 운영 요구가 있는지**에 맞춰 설명합니다.
+특정 스타일을 고집하지 말고 **누가 쓰는 API인지와 어떤 운영 요구가 있는지**에 맞춰 설명합니다.
 
 ---
 
@@ -253,7 +245,7 @@ API Gateway에서 자주 담당하는 역할은 다음과 같습니다.
 - **좋은 API는 호출 가능하기만 한 인터페이스가 아니라, 오래 유지 가능한 계약입니다.**
 - **REST, GraphQL, gRPC는 대체 관계라기보다 문제와 소비자에 따라 선택하는 도구입니다.**
 - **멱등성은 재시도 가능한 분산 환경에서 매우 중요한 설계 포인트입니다.**
-- **버전 관리는 breaking change를 어떻게 다룰지에 대한 전략으로 설명하는 편이 좋습니다.**
+- **버전 관리는 breaking change를 어떻게 다룰지에 대한 전략으로 설명합니다.**
 - **Gateway는 공통 정책 처리에 좋지만, 도메인 로직까지 과하게 넣으면 복잡도가 커집니다.**
 
 ---

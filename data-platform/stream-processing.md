@@ -28,17 +28,14 @@ redirect_from:
 
 ## 왜 스트림 처리를 묻는가
 
-면접에서 스트림 처리를 묻는 이유는 단순히 "Kafka를 써봤는가"를 보려는 것이 아닙니다.
-
-보통 다음을 확인하려는 경우가 많습니다.
+면접에서 스트림 처리 질문은 보통 다음을 확인합니다.
 
 - **시간 개념 이해:** 이벤트가 늦게 도착하면 집계를 어떻게 다룰 것인가
 - **상태 관리 이해:** 실시간 집계, deduplication, 세션 계산을 어떻게 유지할 것인가
 - **처리 모델 이해:** 배치와 스트림이 무엇이 다른지 설명할 수 있는가
 - **도구 선택:** Kafka consumer면 충분한지, Kafka Streams나 Flink 같은 엔진이 필요한지 판단할 수 있는가
 
-이 문서는 **분산 처리 엔진과 운영 모델**에 초점을 둡니다.  
-메시징 일반론은 [메시징 시스템 (Messaging System)](../cloud/messaging-system.md), Kafka 심화는 [Kafka (Apache Kafka)](../cloud/kafka.md), 운영 DB의 변경을 이벤트로 흘려보내는 CDC와 Outbox는 [분산 데이터 처리 (Distributed Data Processing)](distributed-data-processing.md) 문서와 같이 보면 좋습니다.
+이 문서는 **분산 처리 엔진과 운영 모델**에 초점을 둡니다. 메시징 일반론은 [메시징 시스템 (Messaging System)](../cloud/messaging-system.md), Kafka 심화는 [Kafka (Apache Kafka)](../cloud/kafka.md), 운영 DB의 변경을 이벤트로 흘려보내는 CDC와 Outbox는 [분산 데이터 처리 (Distributed Data Processing)](distributed-data-processing.md) 문서에서 다룹니다.
 
 ---
 
@@ -60,8 +57,7 @@ redirect_from:
 - 집계 결과를 지속적으로 갱신해야 할 수 있음
 - 장애 후 재처리와 복구를 고려해야 함
 
-즉, 스트림 처리는  
-**이벤트를 연속적으로 읽으면서 시간과 상태를 함께 다루는 계산 모델**이라고 설명하는 편이 좋습니다.
+스트림 처리는 **이벤트를 연속적으로 읽으면서 시간과 상태를 함께 다루는 계산 모델**이라고 설명합니다.
 
 ---
 
@@ -75,16 +71,14 @@ redirect_from:
 | 주 관심사 | 처리량, 비용, 전체 재계산 | 지연, 상태, late event, 복구 |
 | 대표 예시 | 일별 정산, 백필, 리포트 생성 | 실시간 알림, 이상 탐지, 실시간 집계 |
 
-면접에서는 둘을 완전히 반대 개념으로 보기보다,  
-**같은 문제를 다른 freshness 요구사항으로 푸는 방식**이라고 설명하면 더 좋습니다.
+면접에서는 둘을 **같은 문제를 다른 freshness 요구사항으로 푸는 방식**으로 설명합니다.
 
 예를 들어:
 
 - 하루 뒤에 봐도 되는 매출 집계는 배치 처리로 충분할 수 있음
 - 초 단위로 변하는 대시보드는 스트림 처리가 더 자연스러울 수 있음
 
-즉, 스트림 처리는 "더 고급"이라기보다  
-**낮은 지연과 지속적 계산이 필요한 경우의 선택지**입니다.
+스트림 처리는 **낮은 지연과 지속적 계산이 필요한 경우의 선택지**입니다.
 
 ---
 
@@ -107,8 +101,7 @@ redirect_from:
 - **event time:** 비즈니스적으로 더 자연스러운 시간 기준
 - **processing time:** 구현이 단순하지만 지연과 순서 뒤틀림에 취약할 수 있음
 
-실시간 분석이나 과금처럼 시간 정합성이 중요하면  
-보통 event time 개념을 함께 설명하는 편이 좋습니다.[^spark-streaming][^flink-home]
+실시간 분석이나 과금처럼 시간 정합성이 중요하면 보통 event time 개념을 함께 설명하는 편이 좋습니다.[^spark-streaming][^flink-home]
 
 ---
 
@@ -124,8 +117,7 @@ redirect_from:
 
 문제는 늦게 도착한 이벤트입니다. 여기서 **watermark** 가 등장합니다.
 
-watermark는 대략적으로  
-"이 시점 이전 이벤트는 웬만하면 다 왔다고 보고 창(window)을 닫겠다"는 기준입니다.[^spark-watermark][^flink-home]
+watermark는 대략적으로 "이 시점 이전 이벤트는 웬만하면 다 왔다고 보고 창(window)을 닫겠다"는 기준입니다.[^spark-watermark][^flink-home]
 
 이 개념을 설명할 때 중요한 포인트는 다음입니다.
 
@@ -134,8 +126,7 @@ watermark는 대략적으로
 - **단점:** watermark를 너무 짧게 잡으면 늦은 이벤트를 놓칠 수 있습니다.
 - **단점:** 너무 길게 잡으면 결과 확정이 늦고 상태가 커집니다.
 
-즉, watermark는 정답 공식이 아니라  
-**정확도와 지연 사이의 운영 기준**입니다.
+watermark는 정답 공식이 아니라 **정확도와 지연 사이의 운영 기준**입니다.
 
 watermark 이후에 도착한 이벤트도 처리 방법을 정해야 합니다. 버리거나(drop), 허용 지연(allowed lateness) 동안은 window 결과를 다시 계산해 갱신하거나, 별도 출력(side output)으로 빼서 나중에 보정합니다. 과금처럼 누락되면 안 되는 데이터는 버리지 않고 별도 경로로 모으는 쪽을 택합니다.
 
@@ -169,7 +160,7 @@ exactly-once라는 말은 어느 범위의 보장인지 나눠서 써야 합니�
 
 이 셋은 같은 말이 아닙니다.
 
-"엔진이 알아서 해준다"로 끝내지 말고 **상태, 체크포인트, sink semantics, idempotency를 함께 봐야 한다**고 설명합니다.
+결국 **상태, 체크포인트, sink semantics, idempotency를 함께 봐야 합니다**.
 
 ### 체크포인트와 end-to-end exactly-once
 
@@ -251,9 +242,9 @@ Kafka Streams는 producer·consumer 라이브러리 위에 만든 라이브러�
 - **Checkpoint 비용:** 너무 잦으면 성능이 떨어지고, 너무 드물면 복구 비용이 커집니다.
 - **Sink 일관성:** DB, object storage, 외부 API로 내보낼 때 중복과 부분 실패를 흡수해야 합니다.
 
-실무형 답변은 엔진 이름보다 **운영에서 어떤 지표와 실패 모델을 볼 것인가**까지 들어갑니다.
+운영 관점에서는 **어떤 지표와 실패 모델을 볼 것인가**까지 설명합니다.
 
-배치와 워크플로우 오케스트레이션은 [작업 스케줄링과 워크플로우 (Job Scheduling and Workflows)](../cloud/job-scheduling-and-workflows.md) 문서와 연결해 설명하면 좋습니다.
+배치와 워크플로우 오케스트레이션은 [작업 스케줄링과 워크플로우 (Job Scheduling and Workflows)](../cloud/job-scheduling-and-workflows.md) 문서에서 다룹니다.
 
 ---
 

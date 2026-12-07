@@ -26,9 +26,7 @@ nav_order: 5
 
 ## 이 문서를 왜 보나
 
-**검색 시스템(Search System)** 은 시스템 디자인 면접에서 자주 나오는 대표 문제입니다.
-
-검색 시스템은 보통 다음을 동시에 묻습니다.
+**검색 시스템(Search System)** 문제는 보통 다음을 동시에 묻습니다.
 
 - **문서 수집과 검색 서빙을 분리할 수 있는가**
 - **정확도와 지연 시간 사이의 균형을 설명할 수 있는가**
@@ -37,11 +35,9 @@ nav_order: 5
 
 이 문서는 검색 문제를 기준으로 요구사항, 색인 경로, 조회 경로, shard/replica, 최신성과 지연 시간의 균형을 어떻게 설명할지 정리합니다.
 
-즉, 검색 문제는 "LIKE 검색을 빠르게 하자"가 아니라  
-**분석, 색인, 서빙, 랭킹을 분리한 별도 시스템을 언제 왜 두는가**를 보는 질문입니다.
+검색 문제는 "LIKE 검색을 빠르게 하자"가 아니라 **분석, 색인, 서빙, 랭킹을 분리한 별도 시스템을 언제 왜 두는가**를 보는 질문입니다.
 
-검색 엔진 내부 구현과 DB 인덱싱 차이는 [검색과 인덱싱 (Search and Indexing)](../database/search-and-indexing.md) 문서가 더 직접적입니다.  
-시스템 디자인 관점의 캐시, 확장, 저장 전략은 [캐싱 전략 (Caching Strategy)](caching-strategy.md), [데이터베이스 설계 (Database Design)](database-design.md), [API 설계 (API Design)](api-design.md), [모니터링 및 로깅 (Monitoring & Logging)](monitoring-and-logging.md) 문서와 같이 보면 좋습니다.
+검색 엔진 내부 구현과 DB 인덱싱 차이는 [검색과 인덱싱 (Search and Indexing)](../database/search-and-indexing.md)에서, 시스템 디자인 관점의 캐시, 확장, 저장 전략은 [캐싱 전략 (Caching Strategy)](caching-strategy.md), [데이터베이스 설계 (Database Design)](database-design.md), [API 설계 (API Design)](api-design.md), [모니터링 및 로깅 (Monitoring & Logging)](monitoring-and-logging.md)에서 다룹니다.
 
 ---
 
@@ -69,10 +65,9 @@ nav_order: 5
 - **필터와 정렬이 많은가**
 - **자동완성까지 이번 범위인가**
 
-자동완성은 별도 문제로 떼는 편이 좋습니다.  
-autocomplete는 prefix 자료구조, 매우 짧은 latency, 인기 query 갱신 같은 별도 설계 포인트가 커서, 기본 검색 시스템과 분리해 설명하는 편이 안정적입니다.
+자동완성은 별도 문제로 떼는 편이 좋습니다. prefix 자료구조, 매우 짧은 지연, 인기 query 갱신 같은 설계 포인트가 따로 커서 기본 검색 시스템과 분리해 설명합니다.
 
-벡터 검색이나 시맨틱 검색도 비슷하게 별도 문제로 보는 편이 좋습니다. 임베딩 생성, ANN 인덱스, retrieval 파이프라인이 추가되어 기본 keyword search와 설계 축이 달라지기 때문입니다.
+벡터 검색이나 시맨틱 검색도 별도 문제로 봅니다. 임베딩 생성, ANN 인덱스, retrieval 파이프라인이 추가되어 기본 키워드 검색과 설계 축이 달라지기 때문입니다.
 
 ---
 
@@ -105,8 +100,7 @@ autocomplete는 prefix 자료구조, 매우 짧은 latency, 인기 query 갱신 
 - **단일 노드 검색은 불가능** 하므로 shard 분산이 필요함
 - **상위 query의 tail latency 관리** 가 중요함
 
-즉, 검색 시스템은 원본 데이터를 저장하는 문제보다  
-**문서를 검색 친화적 형태로 재구성하는 문제**에 가깝습니다.
+검색 시스템은 원본 데이터를 저장하기보다 **문서를 검색 친화적 형태로 재구성하는 문제**에 가깝습니다.
 
 ---
 
@@ -142,8 +136,6 @@ Source DB / Object Store
 
 1. **색인 경로:** 문서를 어떻게 검색 가능한 형태로 만드는가
 2. **조회 경로:** 검색 요청을 어떻게 빠르게 처리하는가
-
-이 분리가 선명해야 시스템 디자인 답변이 안정됩니다.
 
 ---
 
@@ -182,14 +174,13 @@ Source DB / Object Store
 
 분산 검색에서는 한 query가 여러 shard에 흩어져 실행될 수 있습니다.[^elastic-replication][^elastic-shard-routing]
 
-그래서 답변할 때 다음을 같이 말하는 편이 좋습니다.
+그래서 답변할 때 다음을 같이 말합니다.
 
 - shard를 늘리면 확장에는 유리하지만 query fan-out 비용이 커질 수 있음
 - replica는 읽기 가용성과 분산에 유리하지만 색인 비용이 증가함
 - 검색은 가장 느린 shard가 전체 응답 시간을 끌어올릴 수 있음
 
-즉, shard와 replica는 단순한 고가용성 설정이 아니라  
-**검색 지연, 색인 비용, 운영 복잡도를 함께 바꾸는 설계 변수**입니다.
+즉, shard와 replica는 단순한 고가용성 설정이 아니라 **검색 지연, 색인 비용, 운영 복잡도를 함께 바꾸는 설계 변수**입니다.
 
 ---
 
@@ -203,20 +194,20 @@ Source DB / Object Store
 4. 검색 클러스터가 shard별로 색인 반영
 5. 검색 가능 상태가 되면 freshness 지표 갱신
 
-이때 중요한 포인트는 **색인과 조회를 동기 처리하지 않는 경우가 많다**는 점입니다.
+**색인과 조회는 동기 처리하지 않는 경우가 많습니다.**
 
 - 원본 저장은 성공했지만 검색 반영은 몇 초 늦을 수 있음
-- 이 지연을 사용자가 이해할 수 있는가가 freshness 요구사항
+- 사용자가 이 지연을 얼마나 받아들일 수 있는지가 freshness 요구사항이 됨
 
-즉, "검색은 결국 최종적 일관성을 가진 읽기 모델"이라고 정리하는 편이 좋습니다.
+검색은 최종적 일관성을 가진 읽기 모델이라고 정리합니다.
 
 ### 조회 경로
 
 1. 사용자가 query와 filter를 보냄
-2. Query Service가 query parsing과 normalization 수행
-3. 적절한 shard들로 fan-out
+2. Query Service가 query 파싱과 정규화 수행
+3. 적절한 shard로 fan-out
 4. 각 shard가 local top-K 결과를 반환
-5. coordinator가 결과를 merge하고 ranking 적용
+5. coordinator가 결과를 병합하고 랭킹 적용
 6. 결과를 응답하고 hot query면 캐시에 저장
 
 검색 조회 경로에서 자주 놓치는 포인트는 다음입니다.
@@ -225,16 +216,13 @@ Source DB / Object Store
 - **필터와 정렬이 relevance보다 우선하는가**
 - **top-K만 먼저 모으고 상세는 나중에 가져올 것인가**
 
-검색 시스템 설명에서 response time이 흔들리는 대표 이유는 tail latency입니다.  
-병렬 fan-out 구조에서는 가장 느린 shard 하나가 전체 응답을 늦출 수 있기 때문입니다.[^tail-at-scale]
+검색 응답 시간이 흔들리는 대표 이유는 tail latency입니다. 병렬 fan-out 구조에서는 가장 느린 shard 하나가 전체 응답을 늦출 수 있기 때문입니다.[^tail-at-scale]
 
 ---
 
 ## 확장 전략
 
-검색 시스템의 확장성은 단순히 문서를 더 저장하는 문제가 아닙니다.
-
-다음 세 가지를 동시에 봐야 합니다.
+검색 시스템을 확장할 때는 다음 세 가지를 동시에 봐야 합니다.
 
 - **색인 처리량**
 - **검색 조회량**
@@ -257,8 +245,7 @@ Source DB / Object Store
 
 Elastic 문서도 shard 수가 너무 많으면 검색 비용이 커질 수 있다고 설명합니다.[^elastic-shard-size]
 
-"문서가 많으니 shard를 늘린다"에서 멈추지 말고,  
-**색인량, query fan-out, 장애 복구, 운영 비용을 같이 보고 shard 수를 정한다**는 식으로 정리합니다.
+shard 수는 **색인량, query fan-out, 장애 복구, 운영 비용을 같이 보고** 정합니다.
 
 ---
 
@@ -287,8 +274,7 @@ Elastic 문서도 shard 수가 너무 많으면 검색 비용이 커질 수 있�
   - 고급 ranking 실패 시 기본 BM25 계열 결과로 fallback
   - 일부 shard timeout 시 제한적 결과라도 반환할지 결정
 
-운영 답변은 "검색이 안 되면 재시작합니다"보다  
-**최신성, 지연 시간, 관련도를 서로 다른 지표로 본다**는 점을 보여 줘야 합니다.
+운영 답변에서는 **최신성, 지연 시간, 관련도를 서로 다른 지표로 본다**는 점을 보여 줍니다.
 
 ---
 
@@ -311,8 +297,7 @@ Elastic 문서도 shard 수가 너무 많으면 검색 비용이 커질 수 있�
 - 어떤 지연이나 비용을 감수하는가
 - 어떤 보호 장치를 둘 것인가
 
-좋은 답변은 "Elasticsearch를 쓰겠습니다"에서 끝나지 않고,  
-**검색은 색인 최신성, 분산 fan-out, relevance 품질을 함께 관리하는 시스템**이라는 점을 설명하는 답변입니다.
+**검색은 색인 최신성, 분산 fan-out, relevance 품질을 함께 관리하는 시스템**이라는 점까지 설명합니다.
 
 ---
 
@@ -325,7 +310,7 @@ Elastic 문서도 shard 수가 너무 많으면 검색 비용이 커질 수 있�
    - 비동기 색인 파이프라인이므로 freshness 지연이 생길 수 있고, 이를 SLO로 관리한다고 설명할 수 있습니다.
 
 3. **shard 수는 어떻게 정할 것인가**
-   - 데이터 크기뿐 아니라 query fan-out, 장애 복구 시간, 운영 비용을 같이 본다고 답하는 편이 좋습니다.
+   - 데이터 크기뿐 아니라 query fan-out, 장애 복구 시간, 운영 비용을 같이 본다고 답합니다.
 
 4. **hot query가 생기면 어떻게 대응할 것인가**
    - result cache, query cache, replica 확장, precompute를 함께 설명하면 좋습니다.
