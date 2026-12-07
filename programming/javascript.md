@@ -120,7 +120,7 @@ console.log("sync");
 - **`setTimeout(0)`과 `setImmediate`:** 메인 모듈에서 호출하면 둘의 순서는 프로세스 성능에 따라 달라질 수 있습니다. I/O 콜백 안에서 호출하면 poll 다음이 check 단계이므로 `setImmediate`가 항상 먼저입니다.[^node-event-loop]
 - **ES 모듈(`.mjs` 또는 `"type": "module"`)의 최상위 코드:** 모듈 평가 자체가 Microtask 처리 중에 일어나므로, 최상위에서 예약한 Promise 콜백이 nextTick보다 먼저 실행됩니다. 타이머나 I/O 콜백 안에서는 CommonJS와 같은 순서입니다.[^node-process]
 
-또 재귀적으로 `process.nextTick`을 걸면 이벤트 루프가 다음 단계로 넘어가지 못해 I/O가 굶을 수 있습니다. Node.js 공식 문서도 다음 바퀴로 미루는 용도에는 `setImmediate`를 권장합니다.[^node-event-loop]
+또 재귀적으로 `process.nextTick`을 걸면 이벤트 루프가 다음 단계로 넘어가지 못해 I/O 처리가 계속 밀릴 수 있습니다. Node.js 공식 문서도 다음 바퀴로 미루는 용도에는 `setImmediate`를 권장합니다.[^node-event-loop]
 
 ### "싱글 스레드인데 파일 I/O는 누가 하나요?"
 

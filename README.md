@@ -17,7 +17,7 @@ permalink: /
 
 한국어로 된 경력 개발자 면접 자료가 부족하여 개인 공부 겸 만들어 보았습니다. 문서는 Codex, Claude Code, Harness를 활용해 병렬로 작성·리뷰한 뒤 최종 검토를 거쳐 정리하였습니다.
 
-오타나 수정, 추가할 내용이 있으면 언제든지 [PR](https://github.com/zeikar/backend-interview-guide/pulls) 부탁드립니다.
+오타나 고칠 내용, 추가할 내용이 있으면 언제든지 [PR](https://github.com/zeikar/backend-interview-guide/pulls) 부탁드립니다.
 
 <div class="guide-grid">
   <a class="guide-card" href="database/">

@@ -151,7 +151,7 @@ RabbitMQ를 설명할 때 중요한 포인트는 다음입니다.
 - **Standard queue:** 처리량 제한이 거의 없지만 at-least-once 전달에 순서는 최선 노력(best-effort)입니다. 중복과 순서 뒤바뀜을 consumer가 감당해야 합니다.
 - **FIFO queue:** message group 안에서 순서를 보장하고, 중복 제거 ID로 재전송 중복을 걸러 냅니다. 대신 처리량 한도가 있습니다.
 - **Visibility timeout:** consumer가 메시지를 받으면 일정 시간 다른 consumer에게 보이지 않게 숨깁니다. 그 시간 안에 삭제하지 않으면 다시 보이므로, 처리 시간보다 충분히 길게 잡아야 중복 처리가 줄어듭니다.
-- **DLQ:** 정해진 횟수 이상 수신되고도 삭제되지 않은 메시지를 별도 큐로 옮겨, 독이 든 메시지(poison message)가 큐를 막지 않게 합니다.
+- **DLQ:** 정해진 횟수 이상 수신되고도 삭제되지 않은 메시지를 별도 큐로 옮겨, 계속 처리에 실패하는 메시지(poison message)가 큐를 막지 않게 합니다.
 
 ### Kafka와 RabbitMQ 비교
 

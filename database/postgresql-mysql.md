@@ -231,7 +231,7 @@ JSON 지원 여부만 말하면 답변이 얕아집니다.
 - **UUIDv4 (랜덤):** 분산 생성과 외부 노출에 유리하지만, 삽입 위치가 무작위라 page split과 버퍼 캐시 효율 저하가 생깁니다. 16바이트라 저장 비용도 큽니다. **InnoDB에서는 행 자체가 PK 순서로 저장되고 모든 세컨더리 인덱스에 PK가 복사되므로 이 비용이 특히 큽니다.**
 - **UUIDv7 (시간 정렬):** RFC 9562가 표준화한 형식으로, 앞부분이 타임스탬프라 대체로 증가 순서로 생성됩니다.[^rfc9562] 랜덤 UUID의 locality 문제를 크게 줄이면서 분산 생성 장점은 유지합니다. PostgreSQL 18부터 `uuidv7()` 함수가 내장됐고, 그 이전 버전이나 MySQL에서는 애플리케이션 라이브러리로 생성합니다.[^postgres-18-release]
 
-UUIDv7은 생성 시각이 ID에 드러난다는 점은 감안해야 합니다. 그래서 내부 PK는 BIGINT나 UUIDv7로 두고, 외부 노출용 식별자를 별도 컬럼으로 두는 전략도 여전히 많이 씁니다. 분산 ID 선택의 설계 판단은 [분산 시스템](../system-design/distributed-systems.md) 문서를 참고합니다.
+UUIDv7은 생성 시각이 ID에 드러난다는 점을 감안해야 합니다. 그래서 내부 PK는 BIGINT나 UUIDv7로 두더라도, 외부에 노출하는 식별자는 별도 컬럼으로 두는 전략을 여전히 많이 씁니다. 분산 ID 선택의 설계 판단은 [분산 시스템](../system-design/distributed-systems.md) 문서를 참고합니다.
 
 ### soft delete + unique
 

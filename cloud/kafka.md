@@ -84,7 +84,7 @@ Partition을 늘리면 처리량은 좋아질 수 있지만, 순서 보장 범�
 - **Consumer를 많이 두는 이유:** 처리량을 늘리려는 목적
 - **Consumer가 partition보다 많을 때:** 더 많은 consumer가 idle 상태가 됨
 
-실무에서는 key 분포가 중요합니다. 특정 key에 트래픽이 몰리면 partition이 충분히 많아도 한 partition만 뜨거워지는 현상이 생깁니다. 이 경우는 파티션 개수보다 **키 설계와 데이터 편향**을 먼저 봐야 합니다.
+실무에서는 key 분포가 중요합니다. 특정 key에 트래픽이 몰리면 partition이 충분히 많아도 한 partition에만 부하가 집중되는 현상이 생깁니다. 이 경우는 파티션 개수보다 **키 설계와 데이터 편향**을 먼저 봐야 합니다.
 
 ---
 
@@ -104,8 +104,8 @@ Kafka의 쓰기 안정성은 `acks`와 `min.insync.replicas`를 같이 봐야 �
 | --- | --- | --- |
 | `acks=0` | 응답을 거의 기다리지 않음 | 가장 빠르지만 손실 가능성이 큼 |
 | `acks=1` | leader만 확인하면 성공 | leader 장애 시 손실 가능성이 있음 |
-| `acks=all` | ISR 전체 확인을 기다림 | 가장 강한 기본 보장에 가깝다 |
-| `min.insync.replicas` | 성공으로 인정할 최소 ISR 수 | `acks=all`과 같이 봐야 의미가 있다 |
+| `acks=all` | ISR 전체 확인을 기다림 | 가장 강한 기본 보장에 가까움 |
+| `min.insync.replicas` | 성공으로 인정할 최소 ISR 수 | `acks=all`과 같이 봐야 의미가 있음 |
 
 실무 답변에서는 "`acks=all`을 쓴다"에서 멈추면 부족합니다.
 
@@ -113,7 +113,7 @@ Kafka의 쓰기 안정성은 `acks`와 `min.insync.replicas`를 같이 봐야 �
 - `min.insync.replicas`가 낮으면 `acks=all`의 의미가 약해집니다.
 - ISR이 줄어든 상태에서는 가용성과 내구성 사이의 선택이 드러납니다.
 
-Kafka는 이런 균형을 통해 "커밋된 메시지는 잃지 않되, 장애 상황에서는 일부 쓰기를 거부할 수 있다"는 모델을 취합니다.[^kafka-design]
+Kafka는 이 균형으로 "커밋된 메시지는 잃지 않되, 장애 상황에서는 일부 쓰기를 거부할 수 있다"는 모델을 택합니다.[^kafka-design]
 
 ---
 
@@ -159,8 +159,8 @@ idempotent producer는 producer ID와 partition별 sequence number로 broker가 
 
 | **상황** | **결과** |
 | --- | --- |
-| idempotence를 명시적으로 끄고 재시도한다 | 재시도 때문에 중복이나 순서 뒤틀림이 생길 수 있음 |
-| `acks=1`로 바꿔 빠르게 보낸다 | 지연은 줄지만 leader 장애 시 손실 가능 |
+| idempotence를 명시적으로 끄고 재시도 | 재시도 때문에 중복이나 순서 뒤틀림이 생길 수 있음 |
+| `acks=1`로 바꿔 빠르게 전송 | 지연은 줄지만 leader 장애 시 손실 가능 |
 | `acks=all`인데 `min.insync.replicas=1` | ISR이 leader 하나로 줄어도 성공 처리되어 `acks=all`의 의미가 약해짐 |
 
 Producer에서 자주 하는 실수는 다음입니다.
@@ -219,9 +219,9 @@ Kafka를 설명할 때 `at-most-once`, `at-least-once`, `exactly-once`를 구분
 
 | **보장 방식** | **중복** | **손실** | **면접에서의 핵심 설명** |
 | --- | --- | --- | --- |
-| At-most-once | 없음 | 가능 | 먼저 커밋하거나 재시도 없이 흘린다 |
-| At-least-once | 가능 | 없음 | 처리 후 커밋하고 중복은 애플리케이션이 막는다 |
-| Exactly-once | 없음 | 없음 | Kafka 안에서 읽고 쓰는 구간에서 transaction으로 성립한다 |
+| At-most-once | 없음 | 가능 | 먼저 커밋하거나 재시도 없이 흘림 |
+| At-least-once | 가능 | 없음 | 처리 후 커밋하고 중복은 애플리케이션이 막음 |
+| Exactly-once | 없음 | 없음 | Kafka 안에서 읽고 쓰는 구간에서 transaction으로 성립 |
 
 "exactly-once는 어떤 조합에서 성립하나요?"라는 꼬리질문에는 다음 세 요소로 답합니다.[^kafka-design]
 
@@ -253,14 +253,14 @@ Kafka를 설명할 때 `at-most-once`, `at-least-once`, `exactly-once`를 구분
 
 ## 면접 포인트
 
-- **Kafka는 큐보다 분산 로그에 가깝고, 재처리와 순서 범위를 같이 설명해야 한다.**
-- **partition이 병렬성과 순서의 경계를 결정하므로, partition 수와 consumer group 크기를 함께 봐야 한다.**
-- **`acks`, `retries`, `enable.idempotence`, `min.insync.replicas`는 따로가 아니라 한 묶음으로 설명해야 한다. 3.0부터 `acks=all`과 idempotence가 기본값이다.**
-- **메타데이터는 ZooKeeper가 아니라 KRaft controller quorum이 관리하며, 4.0부터 ZooKeeper 모드는 제거되었다.**
-- **exactly-once는 transactional producer, offset을 포함한 transaction, `read_committed` 조합으로 Kafka 내부 구간에서 성립한다.**
-- **consumer는 offset commit과 rebalance를 이해하고 있어야 한다.**
-- **실무형 답변은 delivery semantics, lag, hot partition, ISR shrink까지 포함한다.**
-- **Kafka를 메시징 시스템 일반론으로만 답하면 약하고, 운영·복제·offset까지 들어가야 강해진다.**
+- **Kafka는 큐보다 분산 로그에 가깝고, 재처리와 순서 범위를 같이 설명해야 합니다.**
+- **partition이 병렬성과 순서의 경계를 결정하므로, partition 수와 consumer group 크기를 함께 봐야 합니다.**
+- **`acks`, `retries`, `enable.idempotence`, `min.insync.replicas`는 따로가 아니라 한 묶음으로 설명해야 합니다. 3.0부터 `acks=all`과 idempotence가 기본값입니다.**
+- **메타데이터는 ZooKeeper가 아니라 KRaft controller quorum이 관리하며, 4.0부터 ZooKeeper 모드는 제거되었습니다.**
+- **exactly-once는 transactional producer, offset을 포함한 transaction, `read_committed` 조합으로 Kafka 내부 구간에서 성립합니다.**
+- **consumer는 offset commit과 rebalance를 이해하고 있어야 합니다.**
+- **실무형 답변은 delivery semantics, lag, hot partition, ISR shrink까지 포함합니다.**
+- **Kafka를 메시징 시스템 일반론으로만 답하면 약하고, 운영·복제·offset까지 들어가야 강해집니다.**
 
 ---
 

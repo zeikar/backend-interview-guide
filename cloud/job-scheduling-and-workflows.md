@@ -194,7 +194,7 @@ Temporal 같은 durable execution 엔진이 며칠짜리 워크플로우를 이�
 
 면접에서는 **어떤 오류만 재시도하고, 얼마나 기다리고, 언제 포기할지**까지 말합니다.
 
-이 문서에서는 워크플로우 운영 위치에 집중하고, backoff, jitter, circuit breaker의 일반론은 [복원력 패턴 (Resilience Patterns)](../system-design/resilience-patterns.md) 문서로 연결하면 좋습니다.
+이 문서에서는 워크플로우 운영 위치에 집중하고, backoff, jitter, circuit breaker의 일반론은 [복원력 패턴 (Resilience Patterns)](../system-design/resilience-patterns.md) 문서에서 다룹니다.
 
 ---
 
