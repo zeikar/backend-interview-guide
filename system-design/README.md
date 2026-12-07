@@ -32,7 +32,7 @@ permalink: /system-design/
 - [멀티 테넌시 (Multi-Tenancy)](multi-tenancy.md)
 - [마이크로서비스 아키텍처 (Microservices Architecture)](microservices-architecture.md)
 - [분산 시스템 (Distributed Systems)](distributed-systems.md)
-- [복원력 패턴 (Timeout, Retry, Circuit Breaker)](resilience-patterns.md)
+- [복원력 패턴 (Resilience Patterns)](resilience-patterns.md)
 - [멱등성과 재시도 (Idempotency and Retry)](idempotency-and-retry.md)
 - [메시징 및 이벤트 기반 아키텍처 (Event-Driven Architecture)](event-driven-architecture.md)
 - [보안 설계 (Security Design)](security-design.md)

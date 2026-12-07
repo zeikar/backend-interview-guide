@@ -27,7 +27,7 @@ nav_order: 10
 
 **API 설계(API Design)** 는 서비스 내부 기능을 외부나 다른 서비스가 안정적으로 사용할 수 있도록 인터페이스를 정의하는 작업입니다.
 
-이 문서는 **계약 모델과 인터페이스 경계**에 집중합니다. 레이트 리밋의 기준 단위와 알고리즘은 [레이트 리미팅 (Rate Limiting)](rate-limiting.md), timeout/retry/circuit breaker 정책은 [복원력 패턴 (Timeout, Retry, Circuit Breaker)](resilience-patterns.md), 포맷 호환성은 [직렬화 (Serialization)](../programming/serialization.md) 문서를 함께 보면 더 직접적입니다.
+이 문서는 **계약 모델과 인터페이스 경계**에 집중합니다. 레이트 리밋의 기준 단위와 알고리즘은 [레이트 리미팅 (Rate Limiting)](rate-limiting.md), timeout/retry/circuit breaker 정책은 [복원력 패턴 (Resilience Patterns)](resilience-patterns.md), 포맷 호환성은 [직렬화 (Serialization)](../programming/serialization.md), Gateway에서 인증·라우팅·BFF를 어떻게 운영할지는 [API Gateway와 Edge 패턴 (API Gateway and Edge Patterns)](../cloud/api-gateway-and-edge-patterns.md) 문서를 함께 보면 더 직접적입니다.
 
 좋은 API는 단순히 동작만 하는 것이 아니라 다음을 만족해야 합니다.
 
@@ -49,7 +49,7 @@ API는 클라이언트와 서버 사이의 계약이기 때문에, 한 번 공�
 - **예측 가능한 요청/응답 형식**
 - **적절한 상태 코드와 오류 메시지**
 - **버전 관리 전략**
-- **인증과 권한 처리 위치**
+- **인증과 인가 처리 위치**
 - **멱등성, 복원력 정책, 레이트 리밋 고려**
 
 즉, API 설계는 URL 몇 개 정하는 문제가 아니라  
@@ -83,6 +83,11 @@ REST 스타일에서는 보통 리소스를 URI로 표현하고 HTTP 메서드 �
 이런 작업은 `/orders/{id}/cancel`, `/jobs/reindex` 같은 작업 중심 API가 더 자연스러울 수 있습니다.
 
 중요한 점은 REST 순수성보다 **사용자와 클라이언트가 이해하기 쉬운 모델**입니다.
+
+리소스를 수정할 때는 `PUT`과 `PATCH`의 차이도 자주 묻습니다.
+
+- **`PUT`:** 리소스 전체를 보낸 표현으로 교체합니다. 같은 요청을 여러 번 보내도 결과가 같으므로 멱등합니다.[^rfc9110]
+- **`PATCH`:** 변경할 부분만 보냅니다. "수량을 1 증가"처럼 연산을 보내면 반복할 때마다 결과가 달라지므로 기본적으로 멱등하다고 보장되지 않습니다.[^rfc5789] 필드 값을 덮어쓰는 형태로 설계하면 사실상 멱등하게 만들 수 있습니다.
 
 ---
 
@@ -118,7 +123,7 @@ gRPC는 `.proto` 파일로 서비스와 메시지를 정의하고, 이를 바탕
 - **장점:** 강한 계약, 효율적인 직렬화, 서비스 간 통신에 유리
 - **주의점:** 브라우저 직접 호출이나 사람이 curl로 테스트하는 경험은 REST보다 불편할 수 있음
 
-또한 gRPC는 표준 health checking 서비스와 client-side health checking을 지원합니다.[^grpc-health]
+브라우저에서 gRPC 서비스를 직접 호출해야 하면 gRPC-Web 같은 브라우저용 변형과 변환 프록시를 두는 방법이 있습니다.[^grpc-web] 다만 공개 API라면 REST를 외부 계약으로 두고, 내부 서비스 사이에서만 gRPC를 쓰는 구성이 더 흔합니다.
 
 관련 세부 주제는 [gRPC](../cloud/grpc.md) 문서와 함께 설명하면 좋습니다. JSON, Protocol Buffers, schema evolution 같은 포맷 관점은 [직렬화 (Serialization)](../programming/serialization.md) 문서가 더 직접적입니다.
 
@@ -143,6 +148,8 @@ API는 한 번 공개되면 쉽게 없앨 수 없기 때문에 버전 관리 전
 실무에서는 "모든 변경마다 새 버전"보다  
 **breaking change에만 버전을 올리고, 나머지는 호환 가능한 확장으로 처리**하는 경우가 많습니다.
 
+"구버전은 어떻게 내리나요?"라는 꼬리질문에는 폐기 일정을 응답 헤더로 알리는 방법을 말할 수 있습니다. `Deprecation` 헤더로 폐기 예정임을, `Sunset` 헤더로 응답을 중단할 시점을 알리고, 그 기간 동안 구버전 호출량을 지표로 보며 클라이언트 이전을 유도합니다.[^rfc9745][^rfc8594]
+
 ---
 
 ## 멱등성과 오류 처리
@@ -160,7 +167,7 @@ RFC 9110은 `PUT`, `DELETE`, 그리고 safe method를 멱등한 메서드로 정
 
 이런 요청은 `POST` 이더라도 **Idempotency-Key** 같은 별도 키를 두어 중복 처리를 막는 경우가 많습니다.
 
-HTTP 메서드 의미와 비즈니스 멱등성을 어떻게 나눌지, `Idempotency-Key` 저장 전략을 더 깊게 보려면 [멱등성과 재시도 (Idempotency and Retry)](idempotency-and-retry.md) 문서를 같이 보면 좋습니다. timeout budget, retryable error, circuit breaker 같은 복원력 일반론은 [복원력 패턴 (Timeout, Retry, Circuit Breaker)](resilience-patterns.md) 문서와 연결하면 좋습니다.
+HTTP 메서드 의미와 비즈니스 멱등성을 어떻게 나눌지, `Idempotency-Key` 저장 전략을 더 깊게 보려면 [멱등성과 재시도 (Idempotency and Retry)](idempotency-and-retry.md) 문서를 같이 보면 좋습니다. timeout budget, retryable error, circuit breaker 같은 복원력 일반론은 [복원력 패턴 (Resilience Patterns)](resilience-patterns.md) 문서와 연결하면 좋습니다.
 
 오류 처리 시에는 다음을 같이 설계해야 합니다.
 
@@ -169,8 +176,10 @@ HTTP 메서드 의미와 비즈니스 멱등성을 어떻게 나눌지, `Idempot
 - **메시지:** 사람이 이해할 수 있는 설명
 - **추적 정보:** request id, trace id
 
-좋은 API 오류 응답은 "에러가 났다"가 아니라  
-**왜 실패했고, 클라이언트가 재시도해야 하는지 수정해야 하는지**를 구분해 줍니다.
+오류 응답 형식은 서비스마다 새로 만들기보다 RFC 9457의 **Problem Details** 형식(`application/problem+json`)을 따르면 클라이언트가 공통 방식으로 처리할 수 있습니다. `type`, `title`, `status`, `detail`, `instance` 같은 표준 필드에 서비스 고유 오류 코드를 확장 필드로 덧붙입니다.[^rfc9457]
+
+API 오류 응답은 "에러가 났다"에서 멈추지 말고  
+**왜 실패했고, 클라이언트가 재시도해야 하는지 수정해야 하는지**를 구분해 줘야 합니다.
 
 ---
 
@@ -255,4 +264,8 @@ API Gateway에서 자주 담당하는 역할은 다음과 같습니다.
 [^graphql-http]: [GraphQL, "Serving over HTTP"](https://graphql.org/learn/serving-over-http/)
 [^graphql-schema]: [GraphQL, "Schemas and Types"](https://graphql.org/learn/schema/)
 [^grpc-intro]: [gRPC Docs, "Introduction to gRPC"](https://grpc.io/docs/what-is-grpc/introduction/)
-[^grpc-health]: [gRPC Docs, "Health Checking"](https://grpc.io/docs/guides/health-checking/)
+[^grpc-web]: [gRPC Docs, "Web"](https://grpc.io/docs/platforms/web/)
+[^rfc5789]: [RFC 5789, "PATCH Method for HTTP"](https://www.rfc-editor.org/rfc/rfc5789)
+[^rfc9457]: [RFC 9457, "Problem Details for HTTP APIs"](https://www.rfc-editor.org/rfc/rfc9457)
+[^rfc9745]: [RFC 9745, "The Deprecation HTTP Response Header Field"](https://www.rfc-editor.org/rfc/rfc9745)
+[^rfc8594]: [RFC 8594, "The Sunset HTTP Header Field"](https://www.rfc-editor.org/rfc/rfc8594)

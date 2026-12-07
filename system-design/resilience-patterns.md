@@ -1,11 +1,11 @@
 ---
-title: 복원력 패턴 (Timeout, Retry, Circuit Breaker)
-description: 부분 실패를 전제로 timeout, retry, backoff, circuit breaker를 어떻게 설계할지 다룹니다.
+title: 복원력 패턴 (Resilience Patterns)
+description: 부분 실패를 전제로 timeout, retry, backoff, circuit breaker, bulkhead를 어떻게 설계할지 다룹니다.
 parent: 시스템 디자인
 nav_order: 17
 ---
 
-# 복원력 패턴 (Timeout, Retry, Circuit Breaker)
+# 복원력 패턴 (Resilience Patterns)
 
 ## 목차
 
@@ -17,6 +17,7 @@ nav_order: 17
 - [Backoff와 Jitter](#backoff와-jitter)
 - [Circuit Breaker란](#circuit-breaker란)
 - [Fallback과 Fast Fail](#fallback과-fast-fail)
+- [Bulkhead와 부하 차단](#bulkhead와-부하-차단)
 - [Retry Storm와 Cascading Failure](#retry-storm와-cascading-failure)
 - [자주 하는 실수](#자주-하는-실수)
 - [면접 포인트](#면접-포인트)
@@ -38,7 +39,8 @@ nav_order: 17
 
 이 문서는 **시스템 설계 관점에서 복원력 정책의 위치와 트레이드오프**를 설명합니다.  
 애플리케이션 코드에서 예외를 어떻게 감싸고 전파할지는 [에러 처리와 디버깅 (Error Handling and Debugging)](../programming/error-handling-and-debugging.md),  
-중복 요청을 어떻게 안전하게 흡수할지는 [멱등성과 재시도 (Idempotency and Retry)](idempotency-and-retry.md) 문서를 함께 보면 더 직접적입니다.
+중복 요청을 어떻게 안전하게 흡수할지는 [멱등성과 재시도 (Idempotency and Retry)](idempotency-and-retry.md),  
+이 정책들을 애플리케이션 밖 사이드카로 옮겨 일괄 적용하는 방법은 [서비스 메시](../cloud/service-mesh.md) 문서를 함께 보면 더 직접적입니다.
 
 ---
 
@@ -54,8 +56,8 @@ nav_order: 17
 즉, "성공"과 "완전 실패" 사이에  
 **느림, 일시 장애, 중복 가능성, 부분 성공**이 존재합니다.
 
-좋은 답변은 "에러면 다시 시도합니다"보다  
-**느림을 실패로 볼 기준, 재시도 가능성, 전파 차단 장치**를 같이 설명하는 답변입니다.
+그래서 "에러면 다시 시도합니다"로 끝내기보다  
+**느림을 실패로 볼 기준, 재시도 가능성, 전파 차단 장치**를 같이 설명합니다.
 
 ---
 
@@ -88,6 +90,8 @@ timeout을 정하지 않으면 다음 문제가 생깁니다.
 
 즉, timeout은 숫자 하나가 아니라 **전체 요청 예산을 나누는 방식**입니다.
 
+이 예산은 하위 서비스에도 전달돼야 합니다. gRPC deadline처럼 남은 시간을 요청에 실어 보내면, 하위 서비스는 이미 상위가 포기한 요청을 계속 처리하는 낭비를 피할 수 있습니다.
+
 ---
 
 ## 재시도해도 되는 실패와 아닌 실패
@@ -110,12 +114,12 @@ timeout을 정하지 않으면 다음 문제가 생깁니다.
 
 특히 **부작용이 있는 쓰기 호출**은 더 보수적으로 봐야 합니다.
 
-- 결제 승인, 주문 생성, 포인트 차감처럼 side effect가 있는 호출은
-- **멱등성이나 dedupe 장치가 없다면 retry를 기본값처럼 켜지 않는 편이 안전합니다**
+- 결제 승인, 주문 생성, 포인트 차감처럼 부작용이 있는 호출은
+- **멱등성이나 중복 제거 장치가 없다면 retry를 기본값으로 켜지 않습니다**
 
 정리하면 retry 가능성 판단은 오류 코드만이 아니라 **같은 요청을 다시 보내도 안전한가**까지 함께 봐야 합니다. 이 부분은 [멱등성과 재시도 (Idempotency and Retry)](idempotency-and-retry.md) 문서와 같이 설명하면 연결이 좋습니다.
 
-즉, 오류 코드를 외우는 것보다 **일시적 장애와 구조적 실패를 구분한다**는 감각이 더 중요합니다.
+오류 코드를 외우기보다 **일시적 장애와 구조적 실패를 구분하는 기준**을 설명하는 데 집중합니다.
 
 ---
 
@@ -132,19 +136,21 @@ timeout을 정하지 않으면 다음 문제가 생깁니다.
 
 실무에서는 보통 다음 기준이 자연스럽습니다.
 
-- **사용자-facing 동기 요청:** 가능한 한 가까운 한 계층에서 제한된 retry
+- **사용자 요청을 처리하는 동기 경로:** 가능한 한 가까운 한 계층에서 제한된 retry
 - **비동기 작업:** 워커나 소비자에서 재처리 정책 집중
 - **게이트웨이:** 매우 얕은 네트워크 오류만 흡수
 
-반대로 주문 생성, 결제 승인, 재고 차감처럼 **부작용이 큰 쓰기 경로**는 멱등성 보장이나 duplicate handling 없이 retry를 넣으면 위험합니다. 이런 경로는 retry 위치를 정하기 전에 먼저 [멱등성과 재시도 (Idempotency and Retry)](idempotency-and-retry.md) 기준으로 안전장치를 확인하는 편이 좋습니다.
+반대로 주문 생성, 결제 승인, 재고 차감처럼 **부작용이 큰 쓰기 경로**는 멱등성 보장이나 중복 처리 장치 없이 retry를 넣으면 중복 결제나 이중 차감으로 이어집니다. 이런 경로는 retry 위치를 정하기 전에 먼저 [멱등성과 재시도 (Idempotency and Retry)](idempotency-and-retry.md) 기준으로 안전장치를 확인하는 편이 좋습니다.
 
 중복 재시도는 문제를 키웁니다.
 
-- 클라이언트 3회
-- 게이트웨이 3회
-- 서비스 SDK 3회
+- 클라이언트 총 3회 시도
+- 게이트웨이 총 3회 시도
+- 서비스 SDK 총 3회 시도
 
-처럼 겹치면 실제 하위 시스템에는 27회가 갈 수 있습니다.
+처럼 겹치면 실제 하위 시스템에는 3 × 3 × 3 = 27회가 갈 수 있습니다. 각 계층이 "재시도 3회(총 4회 시도)"라면 64회입니다.
+
+이 증폭을 막는 구체적인 수단이 **재시도 예산(retry budget)** 입니다. 예를 들어 "재시도 요청은 정상 요청의 10%를 넘지 않는다"처럼 비율 상한을 두면,[^sre-overload] 하위 시스템이 전반적으로 실패할 때 재시도가 자동으로 줄어듭니다. 횟수 상한은 요청 하나를 보호하고, 재시도 예산은 하위 시스템 전체를 보호합니다.
 
 ---
 
@@ -157,7 +163,7 @@ retry가 필요하더라도 즉시 연속 재시도하면 장애를 더 키울 �
 
 AWS는 backoff와 jitter가 없으면 동일한 순간에 재시도가 몰려 장애가 증폭될 수 있다고 설명합니다.[^aws-retry]
 
-좋은 답변은 다음 정도를 포함하면 충분합니다.
+면접에서는 다음 정도를 포함하면 충분합니다.
 
 - 고정 간격보다 **지수 백오프(exponential backoff)** 가 더 일반적
 - jitter가 없으면 같은 시각에 요청이 다시 몰릴 수 있음
@@ -204,8 +210,8 @@ for attempt in range(1, max_retries + 1):
 - 호출자 자원을 오래 붙잡지 않음
 - fallback이나 degrade 경로로 빠지기 쉬움
 
-좋은 답변은 "`circuit breaker를 넣습니다`"보다  
-**언제 열고, 얼마 동안 열어 두고, 어떻게 회복을 확인할지**를 말하는 편이 좋습니다.
+"circuit breaker를 넣습니다"에서 멈추지 않고  
+**언제 열고, 얼마 동안 열어 두고, 어떻게 회복을 확인할지**까지 말하는 편이 좋습니다.
 
 ---
 
@@ -231,6 +237,20 @@ for attempt in range(1, max_retries + 1):
 
 ---
 
+## Bulkhead와 부하 차단
+
+circuit breaker가 "실패하는 의존성을 끊는" 장치라면, bulkhead와 부하 차단은 **느린 의존성이나 과도한 요청이 공유 자원을 다 먹지 못하게 막는** 장치입니다.
+
+- **Bulkhead:** 배의 격벽처럼 스레드 풀, 연결 풀, 큐를 의존성별로 나눕니다. 추천 서비스가 느려져 추천 호출용 풀이 가득 차도, 결제 호출용 풀은 영향을 받지 않습니다.[^azure-bulkhead]
+- **부하 차단 (Load Shedding):** 처리 용량을 넘는 요청은 받아서 늦게 실패시키기보다 입구에서 바로 거절(`503`, `429`)합니다. 우선순위가 낮은 요청부터 버리면 핵심 요청의 지연을 지킬 수 있습니다.
+
+| **패턴** | **막는 문제** | **대가** |
+| --- | --- | --- |
+| Bulkhead | 한 의존성 지연이 전체 스레드·연결을 고갈시키는 문제 | 풀이 나뉘어 전체 자원 활용률이 떨어지고 풀 크기 튜닝이 필요 |
+| 부하 차단 | 과부하 시 모든 요청이 함께 느려지는 문제 | 일부 사용자는 즉시 거절을 경험하고, 우선순위 기준을 정해야 함 |
+
+---
+
 ## Retry Storm와 Cascading Failure
 
 복원력 패턴을 잘못 쓰면 오히려 장애를 키울 수 있습니다.
@@ -245,8 +265,8 @@ for attempt in range(1, max_retries + 1):
 - circuit breaker 없이 죽은 시스템을 계속 호출
 - fallback이 또 다른 병목을 만듦
 
-좋은 답변은 개별 패턴만 설명하는 것이 아니라  
-**timeout, retry, circuit breaker, fallback을 한 세트로 본다**는 식이 좋습니다.
+그래서 개별 패턴을 따로 설명하기보다  
+**timeout, retry, circuit breaker, bulkhead, fallback을 한 세트로 본다**고 정리합니다.
 
 ---
 
@@ -254,7 +274,7 @@ for attempt in range(1, max_retries + 1):
 
 - timeout 없이 retry만 추가함
 - retryable과 non-retryable failure를 구분하지 않음
-- 여러 계층에 retry를 중복 배치함
+- 여러 계층에 retry를 중복 배치하고 재시도 예산도 두지 않음
 - `429`와 `503`을 같은 방식으로 다룸
 - circuit breaker를 열 기준과 회복 기준 없이 도입함
 - fallback 경로의 데이터 정확도와 비용을 설명하지 않음
@@ -266,9 +286,9 @@ for attempt in range(1, max_retries + 1):
 
 - **복원력은 실패를 없애는 기술이 아니라, 부분 실패를 어떻게 제한하고 흡수할지 정하는 설계입니다.**
 - **retry보다 timeout budget을 먼저 설명하면 답변이 더 구조적으로 들립니다.**
-- **retry는 한 지점에서 통제하고, backoff와 jitter를 같이 말하는 편이 좋습니다.**
+- **retry는 한 지점에서 통제하고, backoff·jitter·재시도 예산을 같이 말하는 편이 좋습니다.**
 - **circuit breaker는 실패를 감추는 장치가 아니라 장애 전파를 줄이는 장치입니다.**
-- **좋은 답변은 retry storm와 cascading failure까지 같이 설명합니다.**
+- **bulkhead로 의존성별 자원을 격리하고, retry storm와 cascading failure까지 같이 설명합니다.**
 
 ---
 
@@ -276,3 +296,5 @@ for attempt in range(1, max_retries + 1):
 
 [^aws-retry]: [AWS Builders Library, "Timeouts, retries, and backoff with jitter"](https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/)
 [^azure-circuit-breaker]: [Microsoft Learn, "Circuit Breaker pattern"](https://learn.microsoft.com/azure/architecture/patterns/circuit-breaker)
+[^azure-bulkhead]: [Microsoft Learn, "Bulkhead pattern"](https://learn.microsoft.com/azure/architecture/patterns/bulkhead)
+[^sre-overload]: [Google SRE Book, "Handling Overload"](https://sre.google/sre-book/handling-overload/)

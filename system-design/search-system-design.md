@@ -53,7 +53,7 @@ nav_order: 5
 
 - **기능적 요구사항**
   - 사용자가 키워드로 문서를 검색할 수 있어야 함
-  - 검색 결과는 relevance 기반으로 정렬되어야 함
+  - 검색 결과는 관련도(relevance) 기반으로 정렬되어야 함
   - title, body, tag 같은 여러 필드를 검색할 수 있어야 함
   - pagination과 필터링이 가능해야 함
 - **비기능적 요구사항**
@@ -62,7 +62,7 @@ nav_order: 5
   - 노드 일부가 실패해도 검색은 계속 가능해야 함
   - hot query가 생겨도 전체 클러스터가 흔들리면 안 됨
 
-좋은 답변은 여기서 다음을 미리 확인합니다.
+여기서 다음을 미리 확인해 두면 뒤 설계가 흔들리지 않습니다.
 
 - **완전한 실시간 색인이 필요한가**
 - **정확한 일치보다 relevance가 중요한가**
@@ -83,10 +83,22 @@ autocomplete는 prefix 자료구조, 매우 짧은 latency, 인기 query 갱신 
 - 색인 대상 문서 10억 건
 - 초당 검색 요청 5만 건
 - 초당 문서 업데이트 2천 건
-- 문서당 평균 본문 길이 수 KB
-- freshness 목표는 수 초~수십 초 이내
+- 문서당 평균 크기 약 5KB
+- 최신성(freshness) 목표는 수 초~수십 초 이내
+
+이 숫자를 계산하면 shard 수와 색인 처리량의 근거가 나옵니다. (색인 크기는 매핑과 압축에 따라 달라지므로 원문 크기와 비슷하다고 가정합니다.)
+
+| **항목** | **계산** | **결과** |
+| --- | --- | --- |
+| 원문 데이터 | 10억 × 5KB | 약 5TB |
+| primary shard 수 | 5TB ÷ shard당 10~50GB 권장 크기[^elastic-shard-size] | 최소 약 100개 이상 |
+| shard 수준 질의량 | 검색 5만 QPS × shard 100개 (모든 shard에 fan-out 시) | 초당 약 500만 건 |
+| 하루 업데이트 | 2천 × 86,400초 | 약 1.73억 건 (전체 문서의 약 17%) |
 
 여기서 바로 나오는 판단은 다음과 같습니다.
+
+- **shard 수는 저장량이 결정하지만, 질의 비용은 shard 수에 비례**하므로 shard를 필요 이상 늘리지 않고, 라우팅 키로 일부 shard만 조회하거나 replica로 읽기를 나누는 방안을 같이 검토해야 함
+- **하루 업데이트 건수가 전체 문서 수의 17%에 달하므로** 색인 파이프라인 처리량을 별도 용량으로 설계해야 함
 
 - **문서 저장소와 검색 저장소를 분리** 해야 함
 - **색인 파이프라인이 비동기** 인 것이 자연스러움
@@ -196,7 +208,7 @@ Source DB / Object Store
 - 원본 저장은 성공했지만 검색 반영은 몇 초 늦을 수 있음
 - 이 지연을 사용자가 이해할 수 있는가가 freshness 요구사항
 
-즉, 좋은 답변은 "검색은 결국 최종적 일관성을 가진 읽기 모델"이라고 정리하는 편이 좋습니다.
+즉, "검색은 결국 최종적 일관성을 가진 읽기 모델"이라고 정리하는 편이 좋습니다.
 
 ### 조회 경로
 
@@ -245,8 +257,8 @@ Source DB / Object Store
 
 Elastic 문서도 shard 수가 너무 많으면 검색 비용이 커질 수 있다고 설명합니다.[^elastic-shard-size]
 
-좋은 답변은 "문서가 많으니 shard를 늘린다"가 아니라,  
-**색인량, query fan-out, 장애 복구, 운영 비용을 같이 보고 shard 수를 정한다**는 식으로 정리하는 답변입니다.
+"문서가 많으니 shard를 늘린다"에서 멈추지 말고,  
+**색인량, query fan-out, 장애 복구, 운영 비용을 같이 보고 shard 수를 정한다**는 식으로 정리합니다.
 
 ---
 
@@ -257,7 +269,7 @@ Elastic 문서도 shard 수가 너무 많으면 검색 비용이 커질 수 있�
 대표 운영 포인트는 다음과 같습니다.
 
 - **색인 지연:** ingestion backlog 때문에 새 문서 검색 반영이 늦어질 수 있음
-- **hot shard:** 특정 token이나 특정 index 구간에 부하가 몰릴 수 있음
+- **hot shard:** 문서 단위로 나누는 일반적인 구성에서는 라우팅 키 편향(예: 특정 대형 고객의 문서가 한 shard에 몰림)이나 최근 시간 구간 인덱스에 쓰기·조회가 집중되어 생김
 - **tail latency:** shard 하나의 느린 응답이 전체 응답을 끌어올림
 - **relevance drift:** 색인은 살아 있어도 랭킹 품질이 떨어질 수 있음
 - **cache skew:** 인기 query가 cache churn을 만들 수 있음
@@ -275,8 +287,8 @@ Elastic 문서도 shard 수가 너무 많으면 검색 비용이 커질 수 있�
   - 고급 ranking 실패 시 기본 BM25 계열 결과로 fallback
   - 일부 shard timeout 시 제한적 결과라도 반환할지 결정
 
-좋은 운영 답변은 "검색이 안 되면 재시작합니다"가 아니라,  
-**freshness, latency, relevance를 서로 다른 지표로 본다**는 점을 보여주는 답변입니다.
+운영 답변은 "검색이 안 되면 재시작합니다"보다  
+**최신성, 지연 시간, 관련도를 서로 다른 지표로 본다**는 점을 보여 줘야 합니다.
 
 ---
 
@@ -339,8 +351,8 @@ Elastic 문서도 shard 수가 너무 많으면 검색 비용이 커질 수 있�
 ## 참고 자료
 
 [^elastic-full-text]: [Elastic Docs, "How full-text search works"](https://www.elastic.co/docs/solutions/search/full-text/how-full-text-works)
-[^elastic-doc-values]: [Elastic Docs, "doc_values"](https://www.elastic.co/guide/en/elasticsearch/reference/current/doc-values.html)
-[^elastic-replication]: [Elastic Docs, "Reading and writing documents"](https://www.elastic.co/guide/en/elasticsearch/reference/current/docs-replication.html)
-[^elastic-shard-routing]: [Elastic Docs, "Search shard routing"](https://www.elastic.co/guide/en/elasticsearch/reference/current/search-shard-routing.html)
-[^elastic-shard-size]: [Elastic Docs, "Size your shards"](https://www.elastic.co/guide/en/elasticsearch/reference/8.19/size-your-shards.html)
+[^elastic-doc-values]: [Elastic Docs, "doc_values"](https://www.elastic.co/docs/reference/elasticsearch/mapping-reference/doc-values)
+[^elastic-replication]: [Elastic Docs, "Reading and writing documents"](https://www.elastic.co/docs/deploy-manage/distributed-architecture/reading-and-writing-documents)
+[^elastic-shard-routing]: [Elastic Docs, "Search shard routing"](https://www.elastic.co/docs/reference/elasticsearch/rest-apis/search-shard-routing)
+[^elastic-shard-size]: [Elastic Docs, "Size your shards"](https://www.elastic.co/docs/deploy-manage/production-guidance/optimize-performance/size-shards)
 [^tail-at-scale]: [Google Research, "The Tail at Scale"](https://research.google/pubs/the-tail-at-scale/)

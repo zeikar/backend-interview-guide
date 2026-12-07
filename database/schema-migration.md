@@ -17,6 +17,7 @@ nav_order: 2
 - [Backfill과 대량 데이터 변경](#backfill과-대량-데이터-변경)
 - [Dual Write와 동기화 주의점](#dual-write와-동기화-주의점)
 - [Long-Running Migration이 위험한 이유](#long-running-migration이-위험한-이유)
+  - [엔진별 온라인 변경 수단](#엔진별-온라인-변경-수단)
 - [Rollback 전략](#rollback-전략)
 - [실무에서 자주 나는 실수](#실무에서-자주-나는-실수)
 - [면접 포인트](#면접-포인트)
@@ -59,8 +60,10 @@ nav_order: 2
 - 테이블 분리
 - 데이터 이전과 백필
 
-좋은 답변은 "migration tool을 씁니다"보다  
-**애플리케이션 호환성, 데이터 정합성, 운영 중 영향 범위를 같이 관리한다**는 흐름이 중요합니다.
+마이그레이션은 보통 Flyway, Liquibase, Alembic, Rails·Django 마이그레이션 같은 도구로 버전 파일을 만들고, DB 안의 이력 테이블로 어디까지 적용됐는지 관리합니다. CI/CD 파이프라인에서는 **스키마 변경을 애플리케이션 배포보다 먼저 적용하고, 새 스키마가 구버전 코드와도 호환되게 만드는 것**이 기본 순서입니다. 배포 파이프라인 전체는 [배포 전략과 CI/CD](../cloud/ci-cd-and-deployment.md) 문서와 이어집니다.
+
+다만 면접에서는 "migration tool을 씁니다"에서 멈추지 말고  
+**애플리케이션 호환성, 데이터 정합성, 운영 중 영향 범위를 같이 관리한다**는 흐름까지 설명해야 합니다.
 
 ---
 
@@ -90,8 +93,8 @@ nav_order: 2
 - **DDL과 데이터 이전을 분리**
 - **되돌릴 수 있는 지점을 남김**
 
-좋은 답변은 "다운타임 없이 합니다"보다  
-**호환 가능한 중간 상태를 일부러 만든다**고 설명하는 편이 좋습니다.
+"다운타임 없이 합니다"라는 결론보다  
+**호환 가능한 중간 상태를 일부러 만든다**는 방법을 설명하는 편이 좋습니다.
 
 ---
 
@@ -114,6 +117,8 @@ nav_order: 2
 3. 기존 `full_name` 데이터를 백필
 4. 읽기 경로를 새 컬럼 기준으로 전환
 5. 충분히 안정화된 뒤 `full_name` 제거
+
+2단계와 3단계 순서가 중요합니다. 새 쓰기가 신컬럼에도 기록되기 시작한 **뒤에** 백필해야 빠지는 행이 없고, 백필은 `WHERE first_name IS NULL`처럼 아직 채워지지 않은 행만 갱신해야 백필 도중 들어온 최신 쓰기를 옛 값으로 덮어쓰지 않습니다.
 
 이 패턴의 핵심은  
 **컬럼 삭제나 타입 변경 같은 파괴적 단계를 맨 마지막으로 미루는 것**입니다.
@@ -188,10 +193,23 @@ nav_order: 2
 - 인덱스 생성 시 과도한 I/O 사용
 - 수억 건 단일 트랜잭션 업데이트
 
-좋은 답변은 "야간에 합니다"보다  
-**영향을 나누고, 온라인 생성 옵션이나 배치 전환 전략을 먼저 검토한다**고 말하는 편이 더 실무적입니다.[^mysql-online-ddl]
+"야간에 합니다"보다  
+**영향을 나누고, 온라인 생성 옵션이나 배치 전환 전략을 먼저 검토한다**고 말하는 편이 더 실무적입니다.
 
-엔진별 세부 특성은 [PostgreSQL / MySQL](postgresql-mysql.md) 문서와 같이 보면 좋습니다.
+### 엔진별 온라인 변경 수단
+
+"1억 건 테이블에 인덱스와 컬럼을 어떻게 추가하나요?"라는 꼬리질문에는 엔진별 수단으로 답합니다.
+
+| **작업** | **PostgreSQL** | **MySQL 8.4 (InnoDB)** |
+| --- | --- | --- |
+| 인덱스 추가 | `CREATE INDEX CONCURRENTLY`: 쓰기를 막지 않지만 더 오래 걸리고 트랜잭션 블록 안에서 못 씀. 실패하면 INVALID 인덱스가 남아 지우고 재시도 | 세컨더리 인덱스 추가는 INPLACE 방식으로 동시 DML 허용 |
+| 컬럼 추가 | `NULL`이나 상수(non-volatile) `DEFAULT` 컬럼은 메타데이터만 바뀌어 테이블 재작성 없음 | `ADD COLUMN`, `DROP COLUMN`의 기본 알고리즘이 INSTANT. 단 INSTANT 변경 횟수에는 제한이 있어 누적되면 테이블 재빌드가 필요 |
+| 제약 추가 | `CHECK`·FK 제약은 `ADD CONSTRAINT ... NOT VALID`로 기존 행 검사 없이 먼저 추가 → `VALIDATE CONSTRAINT`로 약한 락(`SHARE UPDATE EXCLUSIVE`)에서 검증 | FK 추가는 `foreign_key_checks`를 끈 경우에만 INPLACE, 켜 두면 테이블을 복사하는 COPY 방식만 가능 |
+| 지원 안 되는 변경 | 타입 변경처럼 재작성이 필요한 작업은 새 컬럼 + 백필로 우회 | gh-ost, pt-online-schema-change로 그림자 테이블에 복사 후 교체 |
+
+두 엔진 모두에서 가장 흔한 사고는 **DDL의 락 대기열**입니다.[^pg-alter][^mysql-online-ddl] PostgreSQL의 `ALTER TABLE` 대부분은 `ACCESS EXCLUSIVE` 락이 필요하고, MySQL DDL도 metadata lock을 잡습니다.[^mysql-mdl] 이때 장기 트랜잭션 하나가 테이블을 읽고 있으면 DDL이 락을 기다리고, **DDL 뒤에 들어온 일반 `SELECT`까지 DDL 뒤에 줄을 서서** 서비스 전체가 멈춥니다. 그래서 PostgreSQL에서는 `SET lock_timeout = '3s'`처럼 짧은 락 대기 시간을 걸고 실패하면 재시도하고, MySQL에서는 `lock_wait_timeout`을 짧게 잡은 뒤 실행 전 장기 트랜잭션을 확인합니다.
+
+엔진별 저장 구조와 운영 특성은 [PostgreSQL / MySQL](postgresql-mysql.md) 문서와 같이 보면 좋습니다.
 
 ---
 
@@ -230,16 +248,17 @@ nav_order: 2
 
 ## 면접 포인트
 
-- 스키마 마이그레이션은 SQL 한 줄보다 배포 순서와 호환성 설계가 더 중요하다.
-- zero-downtime migration은 중간 호환 상태를 의도적으로 만드는 작업이다.
-- expand and contract 패턴으로 설명하면 답변이 가장 안정적이다.
-- backfill은 운영 배치처럼 쪼개고, 진행률과 재시작 가능성을 같이 봐야 한다.
-- rollback은 코드, 읽기 경로, 쓰기 경로, 스키마 제거 시점을 나눠서 설명하는 편이 좋다.
+- **스키마 마이그레이션은 SQL 한 줄보다 배포 순서와 호환성 설계가 더 중요합니다.**
+- **zero-downtime migration은 중간 호환 상태를 의도적으로 만드는 작업이고, expand and contract 패턴으로 설명하면 가장 안정적입니다.**
+- **backfill은 운영 배치처럼 쪼개고, 진행률과 재시작 가능성을 같이 봐야 합니다.**
+- **큰 테이블 변경은 `CREATE INDEX CONCURRENTLY`, `NOT VALID` 제약, MySQL INSTANT/INPLACE DDL, gh-ost 같은 엔진별 수단과 `lock_timeout`으로 락 대기열 사고를 막습니다.**
+- **rollback은 코드, 읽기 경로, 쓰기 경로, 스키마 제거 시점을 나눠서 설명합니다.**
 
 ---
 
 ## 참고 자료
 
-[^gh-strong-migrations]: [GitHub, strong_migrations](https://github.com/ankane/strong_migrations)
-[^pg-alter]: [PostgreSQL Documentation, ALTER TABLE](https://www.postgresql.org/docs/current/sql-altertable.html)
-[^mysql-online-ddl]: [MySQL Documentation, Online DDL Operations](https://dev.mysql.com/doc/refman/8.0/en/innodb-online-ddl-operations.html)
+[^gh-strong-migrations]: [GitHub, "ankane/strong_migrations"](https://github.com/ankane/strong_migrations)
+[^pg-alter]: [PostgreSQL Docs, "ALTER TABLE"](https://www.postgresql.org/docs/current/sql-altertable.html)
+[^mysql-online-ddl]: [MySQL 8.4 Reference Manual, "Online DDL Operations"](https://dev.mysql.com/doc/refman/8.4/en/innodb-online-ddl-operations.html)
+[^mysql-mdl]: [MySQL 8.4 Reference Manual, "Metadata Locking"](https://dev.mysql.com/doc/refman/8.4/en/metadata-locking.html)

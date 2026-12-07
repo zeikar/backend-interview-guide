@@ -13,8 +13,9 @@ nav_order: 10
 - [장애 대응과 DR의 차이](#장애-대응과-dr의-차이)
 - [백업과 DR은 같은 것이 아니다](#백업과-dr은-같은-것이-아니다)
 - [장애 범위를 어떻게 나눌 것인가](#장애-범위를-어떻게-나눌-것인가)
-- [Single AZ, Multi AZ, Multi Region 감각](#single-az-multi-az-multi-region-감각)
+- [Single AZ, Multi AZ, Multi Region 비교](#single-az-multi-az-multi-region-비교)
 - [RTO와 RPO](#rto와-rpo)
+- [DR 전략 4단계](#dr-전략-4단계)
 - [Failover 전략](#failover-전략)
 - [Runbook과 대응 절차](#runbook과-대응-절차)
 - [복구 검증과 DR Drill](#복구-검증과-dr-drill)
@@ -38,6 +39,8 @@ nav_order: 10
 즉, 이 문서의 핵심은  
 **장애를 막는 것뿐 아니라, 장애 이후 얼마나 빨리 어떤 수준으로 복구할지 설명할 수 있는가**입니다.
 
+이 문서는 DR 전략을 **어떻게 구성하고, 전환하고, 검증하는지**라는 운영 관점을 다룹니다. 단일 장애점 제거, Active-Active와 Active-Passive 선택 같은 가용성 설계 판단은 [고가용성 (High Availability)](../system-design/high-availability.md)에서 다룹니다.
+
 데이터 복구 관점은 [백업과 복구 (Backup and Recovery)](../database/backup-and-recovery.md),  
 관측성과 장애 감지 관점은 [로깅 및 모니터링 (Logging & Monitoring)](logging-monitoring.md) 과 같이 보면 좋습니다.
 
@@ -55,8 +58,7 @@ nav_order: 10
 장애 대응은 현재 진행 중인 사고에 대한 운영 절차에 가깝고,  
 DR은 더 큰 실패를 전제로 한 복구 전략에 가깝습니다.
 
-좋은 답변은 둘을 한 문장으로 섞기보다  
-**즉시 완화와 장기 복구를 나눠 설명하는 것**입니다.
+둘을 한 문장으로 섞지 말고 **즉시 완화와 장기 복구를 나눠 설명**합니다.
 
 ---
 
@@ -78,8 +80,15 @@ DR은 더 큰 실패를 전제로 한 복구 전략에 가깝습니다.
 - 인증서 / secret / 설정 복원
 - 운영 절차와 의사결정 경로
 
-면접에서는 "백업합니다"보다  
-**백업만으로 충분하지 않고, 서비스 복구 경로 전체를 본다**고 설명하는 편이 좋습니다.
+반대 방향의 오해도 있습니다. "Multi-AZ나 복제가 있으니 백업은 필요 없지 않나요?"라는 함정 질문입니다. 복제와 standby는 인프라 장애에는 강하지만, 잘못된 `DELETE`, 배포 버그로 인한 데이터 오염, 랜섬웨어 같은 **논리적 손상도 그대로 즉시 복제**합니다.[^aws-dr-options] 그래서 다음을 따로 둡니다.
+
+- 특정 시점으로 되돌리는 PITR(Point-In-Time Recovery)
+- 삭제·변조가 불가능한 불변(immutable) 백업
+- 계정 탈취에 대비한 별도 계정이나 리전의 백업 사본
+
+자세한 이유는 [백업과 복구 (Backup and Recovery)](../database/backup-and-recovery.md#replica가-backup을-대체하지-못하는-이유)에서 다룹니다.
+
+"백업합니다"로 끝내지 말고 **백업만으로 충분하지 않고, 서비스 복구 경로 전체를 본다**고 설명합니다.
 
 ---
 
@@ -108,7 +117,7 @@ DR은 더 큰 실패를 전제로 한 복구 전략에 가깝습니다.
 
 ---
 
-## Single AZ, Multi AZ, Multi Region 감각
+## Single AZ, Multi AZ, Multi Region 비교
 
 | **구성** | **장점** | **주의점** |
 | --- | --- | --- |
@@ -119,7 +128,7 @@ DR은 더 큰 실패를 전제로 한 복구 전략에 가깝습니다.
 ### Single AZ
 
 개발 / 테스트 환경이나 작은 내부 시스템에서는 가능하지만,  
-면접에서는 일반적으로 운영 핵심 서비스의 기본 구성으로 보긴 어렵습니다.
+운영 핵심 서비스의 기본 구성으로 제시하기는 어렵습니다.
 
 ### Multi AZ
 
@@ -129,8 +138,7 @@ DR은 더 큰 실패를 전제로 한 복구 전략에 가깝습니다.
 - 로드 밸런서로 분산
 - 관리형 DB의 standby / failover 활용
 
-좋은 답변은 "고가용성이 됩니다"보다  
-**같은 리전 안 장애는 흡수할 수 있지만, 리전 단위 장애는 별도 전략이 필요하다**고 설명하는 편이 좋습니다.
+Multi AZ의 한계까지 말해야 합니다. **같은 리전 안 장애는 흡수할 수 있지만, 리전 단위 장애는 별도 전략이 필요합니다.**
 
 ### Multi Region
 
@@ -166,8 +174,28 @@ DR 문서에서 가장 자주 나오는 기본 개념입니다.
 - 더 빠른 failover가 필요하고
 - 더 많은 준비된 자원이 필요합니다
 
-면접에서는 숫자를 외우는 것보다  
-**비즈니스 요구가 RTO / RPO를 결정하고, 기술 선택은 그 뒤에 온다**고 설명하는 편이 좋습니다.
+숫자 자체보다 순서가 중요합니다. **비즈니스 요구가 RTO / RPO를 결정하고, 기술 선택은 그 뒤에 옵니다.**
+
+---
+
+## DR 전략 4단계
+
+AWS DR 백서는 리전 단위 DR 전략을 비용과 복구 속도에 따라 네 단계로 나눕니다.[^aws-dr-options] RTO/RPO 목표가 정해지면 이 중 어디에 해당하는지로 답하면 됩니다. 아래 수치는 백서가 제시하는 대략적인 범위이고, 실제 값은 워크로드와 구성에 따라 달라집니다.
+
+| **전략** | **DR 리전에 미리 있는 것** | **RPO** | **RTO** | **비용** |
+| --- | --- | --- | --- | --- |
+| Backup & Restore | 백업 사본만. 인프라는 장애 후 IaC로 생성 | 마지막 백업 시점 (시간 단위) | 가장 김 (시간 단위) | 가장 낮음 |
+| Pilot Light | 데이터 복제본(DB는 항상 켜짐) + 꺼 둔 애플리케이션 계층 | 수십 분 이내 (연속 복제) | 수십 분 (서버를 켜고 확장) | 낮음 |
+| Warm Standby | 축소된 규모로 **실제 동작 중인** 전체 환경 | 분 단위 | 분 단위 (확장만 하면 됨) | 중간 |
+| Multi-site Active/Active | 모든 리전이 운영 트래픽 처리 | 실시간에 가까움 | 실시간에 가까움 | 가장 높음 |
+
+"Pilot Light와 Warm Standby 차이는?"이 대표 질문입니다. 둘 다 DR 리전에 데이터와 핵심 인프라가 있지만, **Pilot Light는 서버를 켜고 나머지를 배포해야 요청을 처리할 수 있고, Warm Standby는 줄어든 용량으로 지금 바로 요청을 처리할 수 있습니다.** Warm Standby는 확장만 하면 되므로 복구가 빠르고, 평소에도 실제 트래픽 테스트가 쉽습니다.
+
+설계할 때 함께 짚을 점은 다음과 같습니다.
+
+- **Active/Active도 백업은 필요합니다.** 데이터 오염은 모든 리전에 복제되므로, 이 경우 RPO는 0이 아니라 백업 시점으로 돌아갑니다.
+- **장애 중에는 컨트롤 플레인에 기대지 않습니다.** 인스턴스 생성이나 Auto Scaling 같은 컨트롤 플레인 작업은 장애 상황에서 느리거나 실패할 수 있습니다. 미리 확보한 용량으로 버티는 정적 안정성(Static Stability)을 원할수록 Warm Standby를 전체 용량으로 유지하는 hot standby 쪽으로 갑니다.
+- **DR 리전의 서비스 한도(quota)** 가 운영 규모까지 늘릴 수 있게 미리 올려 둬야 합니다.
 
 ---
 
@@ -187,8 +215,13 @@ failover는 장애 시 대체 경로로 넘기는 방식입니다.
 - 데이터 불일치 검증이 필요한 경우가 있음
 - 외부 결제나 메시징 연동은 전환 전에 확인이 필요할 수 있음
 
-좋은 답변은 "장애 나면 다른 리전으로 넘깁니다"보다  
-**무엇이 자동이고, 무엇이 운영 판단이 필요한지**를 나눠 설명하는 편이 더 좋습니다.
+리전 전환에서 자주 놓치는 함정도 있습니다.
+
+- **DNS TTL과 클라이언트 캐시:** DNS 레코드를 바꿔도 TTL과 클라이언트·리졸버 캐시 때문에 전환이 늦어집니다. TTL을 미리 짧게 두거나 고정 IP 기반 전역 라우팅(예: AWS Global Accelerator)을 검토합니다.
+- **split-brain:** 원래 primary가 완전히 죽지 않은 상태에서 새 primary를 승격하면 양쪽에 쓰기가 들어갑니다. 이전 primary의 쓰기를 확실히 막는 펜싱(fencing)을 절차에 넣습니다.
+- **리전 종속 리소스:** 암호화 키(KMS), secret, 인증서, 컨테이너 이미지가 DR 리전에 없으면 데이터가 있어도 서비스가 뜨지 않습니다.
+
+"장애 나면 다른 리전으로 넘깁니다"로는 부족합니다. **무엇이 자동이고, 무엇이 운영 판단이 필요한지**를 나눠 설명합니다.
 
 ---
 
@@ -207,8 +240,7 @@ failover는 장애 시 대체 경로로 넘기는 방식입니다.
 좋은 runbook은 장황한 매뉴얼이 아니라,  
 **누가 어떤 신호를 보고 어떤 순서로 판단할지 빠르게 안내하는 문서**입니다.
 
-면접에서는 "대응합니다"보다  
-**탐지, 완화, 근본 원인 분석, 후속 개선으로 나눈다**고 설명하는 편이 실무적입니다.
+절차는 **탐지, 완화, 근본 원인 분석, 후속 개선**의 네 단계로 나눠 설명하면 실무 흐름이 드러납니다.
 
 ---
 
@@ -227,8 +259,7 @@ failover는 장애 시 대체 경로로 넘기는 방식입니다.
 특히 DR Drill은 "정말 전환이 되는가"보다  
 **예상보다 오래 걸리는 단계가 무엇인지 미리 찾는 과정**에 가깝습니다.
 
-면접에서는 "정기적으로 점검합니다"보다  
-**복구 절차도 배포처럼 연습하고 검증한다**고 설명하는 편이 좋습니다.
+**복구 절차도 배포처럼 연습하고 검증한다**는 원칙이 "정기적으로 점검합니다"보다 구체적인 답입니다.
 
 ---
 
@@ -238,25 +269,26 @@ failover는 장애 시 대체 경로로 넘기는 방식입니다.
 | --- | --- | --- |
 | Multi AZ 기본화 | 일반적인 가용성 향상 | 비용 증가 |
 | Warm standby | 빠른 복구 가능 | 유휴 자원 비용 |
-| Active-active 다중 리전 | 강한 복원력과 분산 | 데이터 일관성과 운영 복잡도 증가 |
+| Active-active 다중 리전 | 강한 복원력과 분산 | 데이터 일관성(쓰기 충돌)과 운영 복잡도 증가 |
 | 수동 failover | 잘못된 자동 전환 위험 감소 | 복구 시간이 늘어날 수 있음 |
 
-좋은 답변은 "무조건 다중 리전"이 아니라  
-**비즈니스 중요도와 RTO / RPO 요구에 맞춰 단계적으로 올린다**는 식이 자연스럽습니다.
+"무조건 다중 리전"은 정답이 아닙니다. **비즈니스 중요도와 RTO / RPO 요구에 맞춰 Backup & Restore에서 Active/Active까지 단계적으로 올립니다.** 서비스마다 다른 단계를 적용하는 것도 자연스럽습니다. 결제처럼 핵심인 서비스는 Warm Standby, 사내 리포팅은 Backup & Restore로 두는 식입니다.
 
 ---
 
 ## 면접 포인트
 
-- 백업과 DR은 다르다. 백업은 데이터 보전 수단이고 DR은 서비스 복구 전략이다.
-- 장애 범위를 인스턴스, AZ, 리전 단위로 나눠 설명하면 답변이 더 또렷해진다.
-- RTO와 RPO는 기술보다 비즈니스 요구에서 먼저 나온다.
-- failover는 자동화 범위와 운영 판단 범위를 함께 설명하는 편이 좋다.
-- DR 문서는 drill과 복구 검증까지 가야 실제 운영 답변이 된다.
+- **백업과 DR은 다릅니다. 백업은 데이터 보전 수단이고 DR은 서비스 복구 전략입니다. 복제는 논리적 손상까지 복제하므로 백업을 대체하지 못합니다.**
+- **장애 범위를 인스턴스, AZ, 리전 단위로 나눠 설명하면 답변이 또렷해집니다.**
+- **RTO와 RPO는 기술보다 비즈니스 요구에서 먼저 나옵니다.**
+- **DR 전략은 Backup & Restore, Pilot Light, Warm Standby, Multi-site Active/Active 순으로 RTO/RPO와 비용이 함께 움직입니다.**
+- **failover는 자동화 범위와 운영 판단 범위를 나누고, DNS 캐시, split-brain, 리전 종속 리소스를 함께 점검합니다.**
+- **DR은 drill과 복구 검증까지 가야 실제 운영 답변이 됩니다.**
 
 ---
 
 ## 참고 자료
 
-[^aws-dr]: [AWS Documentation, Disaster Recovery of Workloads on AWS](https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-workloads-on-aws.html)
-[^gcp-dr]: [Google Cloud Documentation, Disaster recovery planning guide](https://cloud.google.com/architecture/disaster-recovery)
+[^aws-dr]: [AWS Whitepaper, "Disaster Recovery of Workloads on AWS"](https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-workloads-on-aws.html)
+[^aws-dr-options]: [AWS Whitepaper, "Disaster recovery options in the cloud"](https://docs.aws.amazon.com/whitepapers/latest/disaster-recovery-workloads-on-aws/disaster-recovery-options-in-the-cloud.html)
+[^gcp-dr]: [Google Cloud Docs, "Disaster recovery planning guide"](https://cloud.google.com/architecture/disaster-recovery)

@@ -39,7 +39,7 @@ nav_order: 4
 즉, 이 문서의 핵심은  
 **데이터를 어떻게 보관할지보다, 장애 시 어떤 시점까지 어떤 시간 안에 복구할 수 있는지**를 설명하는 것입니다.
 
-복제와 장애 전환의 일반론은 [PostgreSQL / MySQL](postgresql-mysql.md), 읽기 확장과 replica lag는 [데이터베이스 스케일링](scaling.md) 문서와 함께 보면 좋습니다.
+이 문서는 **데이터베이스 한 대(또는 한 클러스터)의 데이터를 되돌리는 구현·운영 관점**을 다룹니다. 리전 장애에 대비한 서비스 전체 복구 전략과 DR 구성 방식은 [장애 대응과 DR (Disaster Recovery)](../cloud/disaster-recovery.md), 복제와 장애 전환의 일반론은 [PostgreSQL / MySQL](postgresql-mysql.md), 읽기 확장과 replica lag는 [데이터베이스 스케일링](scaling.md) 문서와 함께 보면 좋습니다.
 
 ---
 
@@ -86,6 +86,8 @@ nav_order: 4
 - **주의점:** 데이터가 크면 백업/복구 시간이 오래 걸릴 수 있음
 - **주의점:** 복원 중 인덱스 재생성, 제약 복구 비용이 커질 수 있음
 
+"운영 중에 dump를 뜨면 중간에 바뀐 데이터 때문에 일관성이 깨지지 않나요?"라는 꼬리질문이 자주 나옵니다. `pg_dump`는 하나의 스냅샷 안에서 읽으므로 실행 중 쓰기가 있어도 일관된 시점의 dump가 나옵니다.[^postgres-pg-dump] MySQL은 `mysqldump --single-transaction`을 쓰면 InnoDB 테이블을 하나의 일관된 스냅샷으로 읽습니다. 이 옵션 없이 뜨면 테이블마다 시점이 달라질 수 있고, MyISAM 같은 비트랜잭션 테이블은 이 옵션으로도 일관성이 보장되지 않습니다.[^mysqldump]
+
 ### 물리 백업
 
 물리 백업은 데이터 파일과 로그 파일 수준의 백업입니다.
@@ -95,8 +97,8 @@ nav_order: 4
 - **주의점:** DB 엔진과 버전, 스토리지 환경에 더 강하게 묶임
 - **주의점:** 운영 자동화와 절차 검증이 필요함
 
-좋은 답변은 "어느 쪽이 더 좋다"가 아니라  
-**복구 목표와 데이터 크기에 따라 조합해서 쓴다**고 설명하는 편이 좋습니다.
+"어느 쪽이 더 좋다"를 고르기보다  
+**복구 목표와 데이터 크기에 따라 조합해서 쓴다**고 설명하면 됩니다.
 
 ---
 
@@ -117,6 +119,8 @@ nav_order: 4
 
 - **장점:** 저장 공간과 백업 시간 절감
 - **단점:** 복구 경로가 길어지고, 체인 일부가 손상되면 복구가 복잡해질 수 있음
+
+PostgreSQL 17부터는 `pg_basebackup --incremental`로 이전 백업 이후 바뀐 블록만 담은 증분 백업을 만들고, 복원 시 `pg_combinebackup`으로 전체 백업과 합칩니다.[^postgres-pitr][^postgres-17-release] MySQL은 Percona XtraBackup이나 MySQL Enterprise Backup 같은 물리 백업 도구로 증분 백업을 구성하는 경우가 많습니다. 어느 쪽이든 증분 백업은 이전 백업에 의존하므로, 어떤 전체 백업이 아직 필요한지 직접 추적해야 합니다.
 
 ### 스냅샷 (Snapshot)
 
@@ -180,9 +184,9 @@ PITR의 주의점도 분명합니다.
 
 - 결제 시스템은 RPO를 매우 낮게 잡아야 할 수 있음
 - 내부 통계 시스템은 약간의 유실을 감수할 수 있음
-- 고객-facing 서비스는 RTO가 특히 중요할 수 있음
+- 고객 대상 서비스는 RTO가 특히 중요할 수 있음
 
-좋은 답변은 "백업을 자주 한다"보다  
+면접에서는 "백업을 자주 한다"보다  
 **우리 시스템이 감당 가능한 데이터 유실과 다운타임을 먼저 정의하고, 거기에 맞춰 백업 전략을 고른다**는 흐름입니다.
 
 ---
@@ -202,6 +206,8 @@ PITR의 주의점도 분명합니다.
 
 즉, replica는 **서비스를 빨리 다시 띄우는 용도**,  
 backup은 **원하는 시점의 데이터를 되돌리는 용도**라고 구분하는 편이 좋습니다.
+
+둘 사이의 중간 지대로 **지연 복제본(Delayed Replica)** 이 있습니다. PostgreSQL `recovery_min_apply_delay`나 MySQL `CHANGE REPLICATION SOURCE TO SOURCE_DELAY = N`으로 일부러 몇 시간 늦게 적용하는 복제본을 두면, 잘못된 `DROP TABLE`이 지연 복제본에 도달하기 전에 복제를 멈추고 그 직전 상태를 꺼낼 수 있습니다.[^postgres-recovery-delay][^mysql-delayed-replication] 전체 백업에서 PITR을 하는 것보다 빠르지만, 지연 시간 안에 사고를 발견해야 하고 인스턴스 비용이 추가되므로 백업을 대체하지는 못합니다.
 
 관련 복제 운영은 [PostgreSQL / MySQL](postgresql-mysql.md), replica lag와 읽기 확장은 [데이터베이스 스케일링](scaling.md) 문서와 직접 연결됩니다.
 
@@ -251,6 +257,7 @@ backup은 **원하는 시점의 데이터를 되돌리는 용도**라고 구분�
 - **오프사이트/교차 리전 보관:** 같은 장애 영역에 함께 묶이지 않는지 확인
 - **암호화와 접근 제어:** 백업 파일도 민감 데이터임
 - **보존 정책:** 무한 보관은 비용 문제, 너무 짧은 보존은 복구 실패 위험
+- **랜섬웨어와 계정 사고 대비:** 운영 계정이 탈취되면 백업까지 지워질 수 있으므로, 일정 기간 삭제·수정이 불가능한 불변(immutable, WORM) 저장소와 별도 계정에 백업 사본을 둡니다. 흔히 "사본 3개, 매체 2종류, 1개는 외부 보관"이라는 3-2-1 원칙으로 설명합니다.
 
 관리형 DB를 쓰더라도 이 질문은 사라지지 않습니다.
 
@@ -270,6 +277,7 @@ backup은 **원하는 시점의 데이터를 되돌리는 용도**라고 구분�
 - **PITR은 기준 백업과 로그 보존이 함께 있어야 가능한 복구 전략입니다.**
 - **RPO와 RTO를 먼저 정의하고, 그 목표에 맞춰 백업 주기와 복구 절차를 설계해야 합니다.**
 - **replica는 backup을 대체하지 못하며, restore drill 없이는 백업 전략이 완성됐다고 보기 어렵습니다.**
+- **운영 중 논리 백업은 `pg_dump`의 스냅샷이나 `mysqldump --single-transaction`으로 일관성을 확보합니다.**
 
 ---
 
@@ -277,5 +285,10 @@ backup은 **원하는 시점의 데이터를 되돌리는 용도**라고 구분�
 
 [^postgres-backup]: [PostgreSQL Docs, "Backup and Restore"](https://www.postgresql.org/docs/current/backup.html)
 [^postgres-pitr]: [PostgreSQL Docs, "Continuous Archiving and Point-in-Time Recovery (PITR)"](https://www.postgresql.org/docs/current/continuous-archiving.html)
-[^mysql-backup]: [MySQL Docs, "Database Backup Methods"](https://dev.mysql.com/doc/refman/en/backup-methods.html)
-[^mysql-binlog]: [MySQL Docs, "Point-in-Time (Incremental) Recovery Using the Binary Log"](https://dev.mysql.com/doc/refman/en/point-in-time-recovery-binlog.html)
+[^postgres-pg-dump]: [PostgreSQL Docs, "pg_dump"](https://www.postgresql.org/docs/current/app-pgdump.html)
+[^postgres-17-release]: [PostgreSQL Docs, "Release 17"](https://www.postgresql.org/docs/release/17.0/)
+[^postgres-recovery-delay]: [PostgreSQL Docs, "Replication - recovery_min_apply_delay"](https://www.postgresql.org/docs/current/runtime-config-replication.html#GUC-RECOVERY-MIN-APPLY-DELAY)
+[^mysql-backup]: [MySQL 8.4 Reference Manual, "Database Backup Methods"](https://dev.mysql.com/doc/refman/8.4/en/backup-methods.html)
+[^mysql-binlog]: [MySQL 8.4 Reference Manual, "Point-in-Time (Incremental) Recovery Using the Binary Log"](https://dev.mysql.com/doc/refman/8.4/en/point-in-time-recovery-binlog.html)
+[^mysqldump]: [MySQL 8.4 Reference Manual, "mysqldump"](https://dev.mysql.com/doc/refman/8.4/en/mysqldump.html)
+[^mysql-delayed-replication]: [MySQL 8.4 Reference Manual, "Delayed Replication"](https://dev.mysql.com/doc/refman/8.4/en/replication-delayed.html)

@@ -1,6 +1,6 @@
 ---
 title: 메시징 및 이벤트 기반 아키텍처 (Event-Driven Architecture)
-description: 비동기 흐름, 데이터 일관성 등 이벤트 기반 아키텍처의 장단점을 살펴봅니다.
+description: 비동기 흐름, 큐와 스트림 선택, Outbox와 Saga로 지키는 데이터 일관성 등 이벤트 기반 아키텍처의 장단점을 살펴봅니다.
 parent: 시스템 디자인
 nav_order: 19
 ---
@@ -14,6 +14,9 @@ nav_order: 19
 - [메시지 큐와 이벤트 스트림](#메시지-큐와-이벤트-스트림)
 - [이벤트 소싱과 CQRS 개요](#이벤트-소싱과-cqrs-개요)
 - [비동기 처리, 재시도, 중복 처리](#비동기-처리-재시도-중복-처리)
+- [이벤트 발행과 데이터 일관성: Outbox와 Saga](#이벤트-발행과-데이터-일관성-outbox와-saga)
+  - [Dual Write 문제와 Transactional Outbox](#dual-write-문제와-transactional-outbox)
+  - [Saga: 코레오그래피와 오케스트레이션](#saga-코레오그래피와-오케스트레이션)
 - [언제 도입할까](#언제-도입할까)
 - [이벤트 기반 아키텍처의 트레이드오프](#이벤트-기반-아키텍처의-트레이드오프)
 - [면접 포인트](#면접-포인트)
@@ -74,7 +77,7 @@ Kafka, RabbitMQ, ack, consumer group 같은 구현 상세는 [메시징 시스�
 - 지금 필요한 것이 **작업 큐** 인가
 - 아니면 **이벤트 로그와 재처리 기반 구조** 인가
 
-즉, "Kafka가 더 좋다"가 아니라 **무엇을 전달하고, 얼마나 오래 보존하고, 재처리가 필요한가**가 선택 기준입니다.
+즉, "Kafka가 더 좋다"가 아니라 **무엇을 전달하고, 얼마나 오래 보존하고, 재처리가 필요한가**가 선택 기준입니다. RabbitMQ가 Streams를, Kafka가 share group 기반 큐 방식 소비(KIP-932)를 도입하는 등[^kip-932] 도구 경계는 흐려지고 있으므로, 도구 이름보다 **경쟁 소비(한 메시지를 한 워커가 처리)와 재소비(여러 구독자가 로그를 다시 읽음) 중 어떤 소비 모델이 필요한가**로 설명하는 편이 오래 갑니다.
 
 관련 구현 상세는 [메시징 시스템](../cloud/messaging-system.md) 문서에서 더 구체적으로 다룹니다.
 
@@ -127,7 +130,42 @@ Kafka, RabbitMQ, ack, consumer group 같은 구현 상세는 [메시징 시스�
 - 재고 차감 실패 시 재시도와 보상은 어떻게 할 것인가
 - 알림 발송 실패가 주문 생성까지 되돌려야 하는 문제인가
 
-관련 일관성 논의는 [데이터베이스 트랜잭션과 일관성](../database/transaction.md), [분산 시스템](distributed-systems.md) 문서와 연결됩니다.
+중복 흡수 장치와 재시도 정책은 [멱등성과 재시도 (Idempotency and Retry)](idempotency-and-retry.md) 문서가 더 직접적입니다.
+
+---
+
+## 이벤트 발행과 데이터 일관성: Outbox와 Saga
+
+이벤트 기반 설계 면접의 첫 꼬리질문은 보통 "주문은 DB에 저장됐는데 이벤트 발행이 실패하면 어떻게 하나요?"입니다.
+
+### Dual Write 문제와 Transactional Outbox
+
+DB 쓰기와 메시지 브로커 발행은 서로 다른 시스템이라 하나의 트랜잭션으로 묶을 수 없습니다. 그래서 둘을 차례로 호출하면(**dual write**) 한쪽만 성공하는 틈이 생깁니다.
+
+- DB 커밋 후 발행 실패 → 주문은 있는데 결제·재고 서비스는 모름
+- 발행 후 DB 롤백 → 존재하지 않는 주문의 이벤트가 퍼짐
+
+**Transactional Outbox** 는 이 틈을 이렇게 닫습니다.[^outbox]
+
+1. 업무 데이터와 함께 보낼 이벤트를 **같은 DB 트랜잭션** 안에서 `outbox` 테이블에 저장합니다.
+2. 별도 릴레이가 outbox를 폴링하거나, CDC(Change Data Capture)로 DB 로그를 읽어 브로커로 발행합니다.
+3. 발행에 성공한 레코드는 처리 완료로 표시합니다.
+
+- **장점:** DB에 커밋된 변경은 결국 이벤트로 나간다는 보장을 얻습니다.
+- **대가:** 릴레이가 재시도하므로 같은 이벤트가 두 번 나갈 수 있어 소비자 멱등성이 필수이고, 발행 지연과 outbox 정리 작업이 추가됩니다.
+
+### Saga: 코레오그래피와 오케스트레이션
+
+주문 → 결제 → 재고처럼 여러 서비스에 걸친 작업은 2PC로 묶기보다, 각 서비스의 로컬 트랜잭션을 이어 붙이고 실패하면 **보상 트랜잭션**으로 되돌리는 **Saga** 로 설계하는 경우가 많습니다.[^saga] 위의 "재고 차감 실패 시 보상"이 바로 Saga 문제입니다.
+
+| **방식** | **동작** | **장점** | **대가** |
+| --- | --- | --- | --- |
+| 코레오그래피 (Choreography) | 각 서비스가 이벤트를 듣고 다음 단계를 스스로 진행 | 중앙 조정자가 없어 결합도가 낮음 | 전체 흐름이 코드 곳곳에 흩어져 추적과 변경이 어려움 |
+| 오케스트레이션 (Orchestration) | 오케스트레이터가 각 서비스에 명령하고 결과에 따라 다음 단계나 보상을 지시 | 흐름과 상태가 한곳에 모여 이해·모니터링이 쉬움 | 오케스트레이터가 핵심 의존성이 되고 로직이 몰릴 수 있음 |
+
+단계가 2~3개로 단순하면 코레오그래피, 단계가 많거나 보상 순서가 중요하면 오케스트레이션을 고르는 편이 일반적입니다. Saga는 중간 상태가 외부에 보이므로(격리 부족) "결제 대기" 같은 상태를 업무적으로 정의해 둬야 합니다.
+
+2PC와 Saga의 비교, 보상 설계 상세는 [데이터베이스 트랜잭션과 일관성](../database/transaction.md), 브로커 쪽 전달 보장(`acks`, 멱등 프로듀서)은 [Kafka](../cloud/kafka.md), 일관성 모델 전반은 [분산 시스템](distributed-systems.md) 문서와 연결됩니다.
 
 ---
 
@@ -160,9 +198,9 @@ Kafka, RabbitMQ, ack, consumer group 같은 구현 상세는 [메시징 시스�
 
 - 큐를 넣으면 자동으로 확장성이 해결되는 것은 아님
 - 이벤트 기반이라고 해서 무조건 마이크로서비스에 유리한 것은 아님
-- exactly-once를 시스템 전체에서 쉽게 얻을 수 있다고 말하면 위험함
+- exactly-once는 브로커 기능만으로 끝나지 않으므로, 시스템 전체에서는 at-least-once 전달 + 멱등 소비로 설명하는 편이 정확함
 
-좋은 답변은 **어떤 후속 작업을 비동기로 빼는지, 어떤 데이터 불일치를 허용하는지, 재시도와 중복 처리를 어떻게 감당할지**를 함께 설명하는 답변입니다.
+면접에서는 **어떤 후속 작업을 비동기로 빼는지, 어떤 데이터 불일치를 허용하는지, 재시도와 중복 처리를 어떻게 감당할지**를 함께 설명합니다.
 
 ---
 
@@ -172,7 +210,8 @@ Kafka, RabbitMQ, ack, consumer group 같은 구현 상세는 [메시징 시스�
 - **메시지 큐와 이벤트 스트림은 저장 모델과 재처리 목적이 다르므로 구분해서 설명해야 합니다.**
 - **이벤트 소싱과 CQRS는 필요가 분명할 때만 도입하는 고비용 구조로 설명하는 편이 좋습니다.**
 - **비동기 처리에서는 retry, idempotency, DLQ, 순서 보장 범위를 같이 말해야 답변이 강합니다.**
-- **좋은 답변은 왜 동기 호출 대신 이벤트를 선택하는지와 그 대가를 함께 설명합니다.**
+- **DB 쓰기와 이벤트 발행의 dual write 문제는 Transactional Outbox로, 여러 서비스에 걸친 작업은 Saga(코레오그래피 또는 오케스트레이션)로 풉니다.**
+- **왜 동기 호출 대신 이벤트를 선택하는지와 그 대가를 함께 설명합니다.**
 
 ---
 
@@ -181,3 +220,6 @@ Kafka, RabbitMQ, ack, consumer group 같은 구현 상세는 [메시징 시스�
 [^eda-patterns]: [Microsoft Azure Architecture Center, "Event-driven architecture style"](https://learn.microsoft.com/azure/architecture/guide/architecture-styles/event-driven)
 [^cqrs-pattern]: [Microsoft Azure Architecture Center, "CQRS pattern"](https://learn.microsoft.com/azure/architecture/patterns/cqrs)
 [^event-sourcing]: [Martin Fowler, "Event Sourcing"](https://martinfowler.com/eaaDev/EventSourcing.html)
+[^outbox]: [Microservices.io, "Pattern: Transactional outbox"](https://microservices.io/patterns/data/transactional-outbox.html)
+[^saga]: [Microsoft Azure Architecture Center, "Saga distributed transactions pattern"](https://learn.microsoft.com/azure/architecture/patterns/saga)
+[^kip-932]: [Apache Kafka, "KIP-932: Queues for Kafka"](https://cwiki.apache.org/confluence/display/KAFKA/KIP-932%3A+Queues+for+Kafka)

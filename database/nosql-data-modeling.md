@@ -2,7 +2,7 @@
 title: NoSQL 데이터 모델링 (NoSQL Data Modeling)
 description: 조회 패턴 중심 설계, 비정규화, 데이터 중복처럼 NoSQL 모델링의 핵심 원칙을 정리했습니다.
 parent: 데이터베이스
-nav_order: 15
+nav_order: 16
 ---
 
 # NoSQL 데이터 모델링 (NoSQL Data Modeling)
@@ -63,8 +63,8 @@ RDBMS 모델링은 보통 엔티티, 관계, 정규화를 먼저 생각합니다
 - 문서 단위 원자성이 모델의 기본 단위가 되기 쉬움
 - 분산 저장소에서는 파티션 키와 접근 경로가 성능을 크게 좌우함
 
-좋은 답변은 "NoSQL은 비정형 데이터에 좋다"에서 끝나지 않고,  
-**핵심 API나 화면이 어떤 읽기 경로를 요구하는지 먼저 보고 모델을 잡는다**고 설명하는 편이 좋습니다.
+"NoSQL은 비정형 데이터에 좋다"에서 멈추지 말고,  
+**핵심 API나 화면이 어떤 읽기 경로를 요구하는지 먼저 보고 모델을 잡는다**고 설명합니다.
 
 ---
 
@@ -87,7 +87,7 @@ NoSQL 모델링에서 중요한 질문 중 하나는
 - **수명주기:** 부모와 자식 데이터가 같은 시점에 생성/삭제되는가
 
 예를 들어 상품 문서에 짧은 태그와 대표 가격을 같이 두는 것은 자연스러울 수 있습니다.  
-반면 수천 건으로 계속 늘어나는 주문 이벤트 로그를 같은 문서에 계속 쌓는 것은 위험할 수 있습니다.
+반면 수천 건으로 계속 늘어나는 주문 이벤트 로그를 같은 문서에 계속 쌓으면 문서 크기 한도와 갱신 비용 문제가 생깁니다.
 
 NoSQL 문서 경계는 결국 **데이터 의미 + 접근 패턴 + 성장 패턴**을 같이 봐야 합니다.
 
@@ -151,8 +151,8 @@ NoSQL에서도 RDBMS에서 말하는 **N+1 문제와 비슷한 read amplificatio
 - **batch read:** 가능하면 여러 키를 한 번에 읽도록 묶기
 - **모델 재조정:** 문서 경계를 다시 나눠 조회 횟수 자체를 줄이기
 
-좋은 답변은 "NoSQL에는 N+1이 없다"가 아니라  
-**조인 대신 다건 참조 조회로 같은 문제가 다시 나타날 수 있다**고 설명하는 편이 더 정확합니다.
+"NoSQL에는 N+1이 없다"가 아니라  
+**조인 대신 다건 참조 조회로 같은 문제가 다시 나타날 수 있다**고 설명하는 편이 정확합니다.
 
 ---
 
@@ -195,7 +195,7 @@ NoSQL 모델링은 처음엔 단순해 보여도, 운영 단계에서 다음 문
 - 작은 설정 객체를 넣는 것은 괜찮지만
 - 무한히 늘어나는 이벤트나 댓글을 계속 같은 문서에 누적하면 문제가 됩니다
 
-문서가 커질수록 다음 위험이 있습니다.
+문서가 커질수록 다음 문제가 생깁니다. 제품별 한도도 있어서, 예를 들어 MongoDB의 BSON 문서는 최대 16MiB입니다.[^mongodb-limits]
 
 - 읽기/쓰기 비용 증가
 - 전송 크기 증가
@@ -206,8 +206,8 @@ NoSQL 모델링은 처음엔 단순해 보여도, 운영 단계에서 다음 문
 배열은 문서형 DB에서 자주 쓰이지만, "계속 늘어나는 리스트"를 한 문서에 몰아넣는 것은 조심해야 합니다.
 
 - 최근 3개 태그: 자연스러움
-- 수천 개 댓글 ID: 위험할 수 있음
-- 수만 개 좋아요 사용자 ID: 더 위험함
+- 수천 개 댓글 ID: 갱신 비용과 인덱스 크기가 부담되기 시작함
+- 수만 개 좋아요 사용자 ID: 문서 크기 한도에 가까워지므로 별도 컬렉션으로 분리
 
 ### Hot Partition / Hot Document
 
@@ -306,7 +306,7 @@ Firestore에서 자주 보는 설계 기준은 다음과 같습니다.
 대신 이름 변경 전파 비용이 생기므로, 이런 중복은 의도적으로 선택해야 합니다.
 
 Firestore에서는 특히 **핫 문서와 인덱스 비용**을 같이 봐야 합니다.  
-좋은 답변은 "문서를 저장한다"보다 **읽기 횟수, 인덱스, write contention까지 같이 본다**고 설명하는 편이 좋습니다.[^firestore-data][^firestore-best-practices]
+"문서를 저장한다"에서 멈추지 말고 **읽기 횟수, 인덱스, write contention까지 같이 본다**고 설명합니다.[^firestore-data][^firestore-best-practices]
 
 ---
 
@@ -345,5 +345,6 @@ Firestore에서는 특히 **핫 문서와 인덱스 비용**을 같이 봐야 �
 
 [^mongodb-embed]: [MongoDB Docs, "Embedding vs References"](https://www.mongodb.com/docs/manual/data-modeling/concepts/embedding-vs-references/)
 [^mongodb-schema]: [MongoDB Docs, "Data Modeling"](https://www.mongodb.com/docs/manual/data-modeling/)
+[^mongodb-limits]: [MongoDB Docs, "MongoDB Limits and Thresholds"](https://www.mongodb.com/docs/manual/reference/limits/)
 [^firestore-data]: [Firebase Docs, "Choose a data structure"](https://firebase.google.com/docs/firestore/manage-data/structure-data)
 [^firestore-best-practices]: [Firebase Docs, "Best practices for Cloud Firestore"](https://firebase.google.com/docs/firestore/best-practices)

@@ -13,7 +13,7 @@ nav_order: 9
 - [오토스케일링이란](#오토스케일링이란)
 - [Scale Up vs Scale Out](#scale-up-vs-scale-out)
 - [무엇을 기준으로 스케일할 것인가](#무엇을-기준으로-스케일할-것인가)
-- [HPA, VPA, Cluster Autoscaler 감각](#hpa-vpa-cluster-autoscaler-감각)
+- [HPA, VPA, Cluster Autoscaler 비교](#hpa-vpa-cluster-autoscaler-비교)
 - [피크 트래픽 대응 전략](#피크-트래픽-대응-전략)
 - [Cooldown, Thrashing, 최소 여유 용량](#cooldown-thrashing-최소-여유-용량)
 - [용량 계획의 기본 질문](#용량-계획의-기본-질문)
@@ -38,7 +38,8 @@ nav_order: 9
 즉, 이 문서의 핵심은  
 **오토스케일링을 기능이 아니라 운영 정책으로 설명할 수 있는가**입니다.
 
-시스템 전체 확장성 관점은 [확장성 (Scalability)](../system-design/scalability.md),  
+이 문서는 스케일링 신호, 정책, 용량 계산을 **어떻게 구성하고 운영하는지**를 다룹니다. 수직/수평 확장 중 무엇을 택하고 병목이 어디로 옮겨 가는지 같은 설계 판단은 [확장성 (Scalability)](../system-design/scalability.md)에서 다룹니다.
+
 배포와 운영 자동화 관점은 [배포 전략과 CI/CD (Deployment Strategies and CI/CD)](ci-cd-and-deployment.md),  
 플랫폼 관점은 [Kubernetes](kubernetes.md) 와 같이 보면 연결이 좋습니다.
 
@@ -54,8 +55,8 @@ nav_order: 9
 - 노드 자체 수를 늘리거나 줄이는가
 - 한 인스턴스의 CPU / 메모리 크기를 조정하는가
 
-좋은 답변은 "CPU 70% 넘으면 늘립니다"보다  
-**어떤 병목을 어떤 신호로 감지해서 어느 층을 늘릴지**를 말하는 편이 낫습니다.
+"CPU 70% 넘으면 늘립니다"는 설정값일 뿐입니다.  
+**어떤 병목을 어떤 신호로 감지해서 어느 층을 늘릴지**를 말해야 정책 설명이 됩니다.
 
 ---
 
@@ -88,8 +89,7 @@ scale out은 분산 전제를 더 많이 요구하지만, 운영상 더 일반�
 - queue consumer 수평 확장
 - read replica 추가
 
-좋은 답변은 "스케일 아웃이 더 좋다"가 아니라  
-**애플리케이션 계층은 scale out, 상태 저장 계층은 scale up과 scale out을 함께 검토한다**는 식이 자연스럽습니다.
+둘 중 하나가 항상 낫지는 않습니다. **애플리케이션 계층은 scale out, 상태 저장 계층은 scale up과 scale out을 함께 검토한다**고 계층별로 나눠 답합니다.
 
 ---
 
@@ -114,12 +114,13 @@ scale out은 분산 전제를 더 많이 요구하지만, 운영상 더 일반�
 - 배치 worker는 CPU보다 queue backlog가 더 직접적일 수 있음
 - DB는 단순 CPU보다 connection saturation, lock wait, IOPS가 더 중요할 수 있음
 
-면접에서는 "`CPU 70%`" 같은 숫자를 외우기보다  
-**이 워크로드의 병목이 CPU인지, I/O인지, 대기열인지 먼저 본다**고 설명하는 편이 좋습니다.
+다만 latency를 스케일링 신호로 쓸 때는 함정이 있습니다. 지연의 원인이 하위 DB라면, latency를 보고 API 서버를 늘릴수록 DB 연결과 쿼리가 더 몰려 상황이 악화됩니다. latency는 사용자 영향을 알려 주는 좋은 신호지만, 늘릴 대상이 그 지연의 원인인지 먼저 확인해야 합니다.
+
+`CPU 70%` 같은 숫자보다 **이 워크로드의 병목이 CPU인지, I/O인지, 대기열인지 먼저 본다**는 순서가 답변의 핵심입니다.
 
 ---
 
-## HPA, VPA, Cluster Autoscaler 감각
+## HPA, VPA, Cluster Autoscaler 비교
 
 Kubernetes 문맥에서는 이 세 가지를 같이 구분할 줄 알아야 합니다.
 
@@ -137,7 +138,21 @@ HPA(Horizontal Pod Autoscaler)는 파드 수를 늘리고 줄입니다.[^k8s-hpa
 - custom metric 기반
 - queue lag, request rate 같은 외부 지표 연계 가능
 
-웹 애플리케이션과 worker는 보통 HPA가 가장 먼저 나옵니다.
+웹 애플리케이션과 worker는 보통 HPA가 가장 먼저 나옵니다. 큐 길이 같은 외부 이벤트 소스로 스케일링하고 싶다면 KEDA 같은 이벤트 기반 오토스케일러를 붙이는 선택지도 있습니다. KEDA는 처리할 메시지가 없을 때 0개까지 줄이는 것도 지원합니다.[^keda]
+
+scale-in을 보수적으로 잡는 정책은 HPA의 `behavior` 필드로 표현합니다.
+
+```yaml
+behavior:
+  scaleDown:
+    stabilizationWindowSeconds: 300   # 최근 5분 권장값 중 최댓값 기준으로 축소 (기본값)
+    policies:
+      - type: Percent
+        value: 10                     # 1분에 최대 10%씩만 축소
+        periodSeconds: 60
+  scaleUp:
+    stabilizationWindowSeconds: 0     # 증가는 즉시 반응
+```
 
 ### VPA
 
@@ -150,8 +165,8 @@ VPA(Vertical Pod Autoscaler)는 파드의 요청 자원을 조정합니다.[^k8s
 
 주의점:
 
-- 재시작이 필요할 수 있음
-- HPA와 동시에 쓸 때 충돌하지 않게 범위를 정해야 함
+- 전통적으로 VPA는 Pod를 재생성해 자원을 바꿨기 때문에 "재시작 때문에 운영에서 쓰기 어렵다"는 평가를 받았습니다. 지금은 Kubernetes의 In-place Pod resize가 stable이 되었고[^k8s-inplace-resize], VPA도 가능하면 제자리에서 조정하고 불가능하면 재생성하는 `InPlaceOrRecreate` 모드를 정식 지원합니다.[^vpa-inplace] 다만 제자리 조정은 CPU와 메모리에만 적용됩니다. 컨테이너의 `resizePolicy`가 `RestartContainer`인 리소스(예: 메모리 변경 시 재시작하도록 설정한 경우)를 바꾸면 컨테이너는 재시작됩니다.[^k8s-inplace-resize] 노드에 여유가 없어 조정이 불가능하거나 오래 보류될 때, QoS 클래스가 바뀌는 변경일 때는 VPA가 Pod 재생성으로 전환합니다.[^vpa-features]
+- HPA와 같은 CPU/메모리 지표로 동시에 쓰면 서로 반대로 움직이며 충돌합니다. HPA는 요청 수 같은 다른 지표로 수평 확장하고, VPA는 권장치 산출이나 자원 크기 조정에 한정하는 식으로 범위를 나눕니다.
 
 ### Cluster Autoscaler
 
@@ -160,8 +175,9 @@ Cluster Autoscaler는 노드 자체를 조정합니다.[^k8s-ca]
 예를 들어 HPA가 파드를 늘렸는데 빈 노드가 없다면,  
 문제는 파드 수가 아니라 클러스터 용량입니다.
 
-좋은 답변은 세 요소를 따로 외우는 것이 아니라  
-**파드 수, 파드 크기, 노드 수가 서로 다른 층의 문제**라고 구분하는 편이 좋습니다.
+Cluster Autoscaler는 미리 정의한 노드 그룹 단위로 노드를 늘립니다. 노드 그룹 없이 Pending Pod의 요구 사항을 보고 맞는 인스턴스 타입을 바로 골라 띄우는 Karpenter 같은 대안도 있어, 노드 확보가 느리거나 인스턴스 타입을 유연하게 쓰고 싶을 때 검토합니다.[^karpenter]
+
+세 요소를 따로 외우기보다 **파드 수, 파드 크기, 노드 수가 서로 다른 층의 문제**라고 구분하는 것이 핵심입니다.
 
 ---
 
@@ -194,7 +210,7 @@ Edge 계층 관점은 [API Gateway와 Edge 패턴 (API Gateway and Edge Patterns
 - **Thrashing:** 늘렸다 줄였다를 반복하면서 오히려 불안정해짐
 - **Cold Start 비용:** 새 인스턴스가 준비되기 전에 이미 지연이 커짐
 
-실무에서는 다음 감각이 중요합니다.
+실무에서는 다음 원칙이 중요합니다.
 
 - scale out과 scale in 조건을 완전히 같게 두지 않음
 - 충분한 stabilization window를 둠
@@ -218,16 +234,16 @@ Edge 계층 관점은 [API Gateway와 Edge 패턴 (API Gateway and Edge Patterns
 - CPU, 메모리, 네트워크, DB connection 중 무엇이 먼저 포화되는가
 - 장애 상황에서 한 AZ나 한 노드가 빠져도 버틸 수 있는가
 
-좋은 답변은 "오토스케일링이 있으니 용량 계획은 대략 잡습니다"가 아닙니다.
+"오토스케일링이 있으니 용량 계획은 대략 잡습니다"는 위험한 가정입니다. 오토스케일링도 계정 한도, 노드 확보 시간, 하위 DB 용량 안에서만 동작하기 때문입니다.
 
-오히려 다음이 중요합니다.
+그래서 다음 순서가 중요합니다.
 
 - 기준 부하를 측정
 - 병목 자원을 파악
 - 목표 여유율을 정함
 - 장애 상황을 포함한 최소 용량을 계산
 
-면접에서는 "추측보다 측정"이라는 태도가 좋습니다.
+근거는 추측이 아니라 측정에서 나와야 합니다.
 
 - 부하 테스트 결과
 - 실제 트래픽 추이
@@ -249,8 +265,7 @@ Edge 계층 관점은 [API Gateway와 Edge 패턴 (API Gateway and Edge Patterns
 | 큰 인스턴스 위주 구성 | 운영 단순화 | 실패 영향 범위와 단가 증가 |
 | 많은 소형 인스턴스 | 분산과 탄력성 유리 | 관리 대상과 네트워크 오버헤드 증가 |
 
-좋은 답변은 "비용을 줄입니다"보다  
-**어디까지는 항상 켜 두고, 어디부터 자동 확장으로 넘길지 기준을 둔다**고 설명하는 편이 좋습니다.
+비용 이야기는 **어디까지는 항상 켜 두고, 어디부터 자동 확장으로 넘길지 기준을 둔다**는 형태로 정리합니다.
 
 ---
 
@@ -259,6 +274,7 @@ Edge 계층 관점은 [API Gateway와 Edge 패턴 (API Gateway and Edge Patterns
 - CPU만 보고 스케일링해서 실제 병목인 DB connection 포화를 놓침
 - scale-in을 너무 빠르게 잡아 트래픽이 출렁일 때 thrashing 발생
 - HPA는 늘리는데 Cluster Autoscaler가 늦어 파드가 pending 상태로 오래 머묾
+- 하위 DB가 원인인 지연을 latency 기반 스케일링으로 대응해 DB 부하를 더 키움
 - readiness 이전에 트래픽을 받아 cold start 구간에서 장애 체감 증가
 - 피크 트래픽을 "오토스케일링이 알아서 해결"할 것이라고 가정
 - 비용 최적화에 치우쳐 최소 여유 용량을 과도하게 줄임
@@ -267,16 +283,21 @@ Edge 계층 관점은 [API Gateway와 Edge 패턴 (API Gateway and Edge Patterns
 
 ## 면접 포인트
 
-- 오토스케일링은 지표 하나가 아니라 병목과 연결된 신호 선택의 문제다.
-- 애플리케이션 수, 파드 자원, 노드 수는 서로 다른 층의 스케일링이다.
-- 예측 가능한 피크는 사전 증설, 예측 불가능한 피크는 자동 확장으로 받는 편이 자연스럽다.
-- scale-in은 scale-out보다 더 보수적으로 잡는 경우가 많다.
-- 비용 절감과 장애 여유는 항상 같이 봐야 한다.
+- **오토스케일링은 지표 하나가 아니라 병목과 연결된 신호 선택의 문제입니다.**
+- **애플리케이션 수(HPA), 파드 자원(VPA), 노드 수(Cluster Autoscaler, Karpenter)는 서로 다른 층의 스케일링입니다.**
+- **예측 가능한 피크는 사전 증설, 예측 불가능한 피크는 자동 확장으로 받습니다.**
+- **scale-in은 stabilization window를 두어 scale-out보다 보수적으로 잡습니다.**
+- **비용 절감과 장애 여유(AZ 하나가 빠진 상태의 용량)는 항상 같이 봐야 합니다.**
 
 ---
 
 ## 참고 자료
 
-[^k8s-hpa]: [Kubernetes Documentation, Horizontal Pod Autoscaling](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/)
-[^k8s-vpa]: [Kubernetes Autoscaler, Vertical Pod Autoscaler](https://github.com/kubernetes/autoscaler/tree/master/vertical-pod-autoscaler)
-[^k8s-ca]: [Kubernetes Documentation, Cluster Autoscaler](https://kubernetes.io/docs/concepts/cluster-administration/node-autoscaling/)
+[^k8s-hpa]: [Kubernetes Docs, "Horizontal Pod Autoscaling"](https://kubernetes.io/docs/tasks/run-application/horizontal-pod-autoscale/)
+[^k8s-vpa]: [Kubernetes Autoscaler, "Vertical Pod Autoscaler"](https://github.com/kubernetes/autoscaler/tree/master/vertical-pod-autoscaler)
+[^k8s-ca]: [Kubernetes Docs, "Node Autoscaling"](https://kubernetes.io/docs/concepts/cluster-administration/node-autoscaling/)
+[^k8s-inplace-resize]: [Kubernetes Docs, "Resize CPU and Memory Resources assigned to Containers"](https://kubernetes.io/docs/tasks/configure-pod-container/resize-container-resources/)
+[^vpa-inplace]: [Kubernetes Autoscaler, "Vertical Pod Autoscaler 1.6.0 Release Notes"](https://github.com/kubernetes/autoscaler/releases/tag/vertical-pod-autoscaler-1.6.0)
+[^vpa-features]: [Kubernetes Autoscaler, "VPA Features: In-Place Updates (InPlaceOrRecreate)"](https://github.com/kubernetes/autoscaler/blob/master/vertical-pod-autoscaler/docs/features.md#in-place-updates-inplaceorrecreate)
+[^keda]: [KEDA, "Kubernetes Event-driven Autoscaling"](https://keda.sh/)
+[^karpenter]: [Karpenter](https://karpenter.sh/)

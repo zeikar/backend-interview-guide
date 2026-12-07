@@ -59,10 +59,10 @@ nav_order: 4
 - **비기능적 요구사항**
   - 홈 피드 응답은 예를 들어 `p99 200ms` 안팎으로 유지되어야 함
   - 일부 지연은 허용되지만 전체 피드가 비어 보이면 안 됨
-  - celebrity 사용자가 있어도 전체 시스템이 흔들리면 안 됨
+  - 팔로워가 매우 많은 유명 계정(celebrity)이 있어도 전체 시스템이 흔들리면 안 됨
   - 쓰기와 읽기 부하가 시간대별로 크게 흔들릴 수 있음
 
-좋은 답변은 여기서 바로 한 가지를 분명히 합니다.
+여기서 다음 중 무엇인지 바로 분명히 합니다.
 
 - **단순 최신순 피드인가**
 - **랭킹 기반 피드인가**
@@ -77,18 +77,27 @@ nav_order: 4
 
 숫자는 정답이 아니라 구조를 고르는 근거입니다.
 
-예를 들어 다음 정도로 빠르게 둘 수 있습니다.
+먼저 가정을 말하고, 그 가정에서 계산합니다. 계산 공식은 [시스템 디자인 기초 (System Design Basics)](system-design-basics.md#규모-추정과-병목-예측)와 같습니다.
 
-- 일간 활성 사용자 1천만 명
-- 초당 피드 조회 20만 건
-- 초당 게시글 작성 5천 건
-- 평균 follower 수는 작지만 일부 celebrity는 수천만 follower 보유
-- 피드 1페이지는 20~50개 게시글 반환
+- 일간 활성 사용자(DAU) 3억 명
+- 1인당 하루 피드 조회 10회, 게시글 작성 0.5건
+- 평균 팔로워 수 200명, 일부 유명 계정은 수천만 팔로워 보유
+- 피드 1페이지는 20~50개 게시글 반환, 피크는 평균의 약 3배
+
+| **항목** | **계산** | **결과** |
+| --- | --- | --- |
+| 피드 조회 QPS | 3억 × 10 ÷ 86,400초 | 평균 약 3.5만, 피크 약 10만 |
+| 게시글 작성 QPS | 3억 × 0.5 ÷ 86,400초 | 평균 약 1,700, 피크 약 5,200 |
+| 타임라인 쓰기량 (fan-out) | 작성 QPS × 평균 팔로워 200 | 평균 약 35만/s, 피크 약 100만/s |
+| 유명 계정 글 1건 | 팔로워 5천만 | 타임라인 쓰기 5천만 건 |
+| 타임라인 저장량 | 3억 × 최근 800개 × `post_id` 8B | ID만 약 1.9TB (메타데이터를 붙이면 몇 배) |
 
 이 숫자에서 바로 설계 판단이 나옵니다.
 
-- **조회가 압도적으로 많으므로** 읽기 경로를 매우 가볍게 만들어야 함
-- **celebrity가 있으므로** 모든 글을 모든 follower 타임라인에 즉시 밀어 넣는 전략은 위험할 수 있음
+- **조회가 작성보다 20배 많으므로** 읽기 경로를 매우 가볍게 만들어야 함
+- **게시글 1건이 평균 200건의 타임라인 쓰기로 불어나므로** 쓰기 증폭(write amplification)이 이 문제의 핵심 비용임
+- **유명 계정 글 1건이 5천만 건의 쓰기를 만들므로**, 초당 100만 건을 처리하는 fan-out 워커도 이 글 하나를 반영하는 데 약 50초가 걸림. 모든 글을 모든 팔로워 타임라인에 즉시 밀어 넣는 전략만으로는 버티기 어려움
+- **타임라인 저장량이 TB 단위이므로** 사용자당 최근 N개만 유지하고, 오래 접속하지 않은 사용자의 타임라인은 미리 만들지 않는 편이 현실적임
 - **pagination이 필요하므로** offset보다 cursor 기반이 더 자연스러울 수 있음
 - **정렬 기준이 자주 바뀔 수 있으므로** 원본 게시글 저장소와 피드 조회 모델을 분리하는 편이 유리할 수 있음
 
@@ -121,7 +130,7 @@ Client
 - **Fan-out Worker:** 게시글 발행 후 follower 타임라인 갱신
 - **Ranking Worker:** 최신순이 아닌 경우 정렬 점수 계산
 
-좋은 답변은 이 구조를 두 경로로 나눠 설명합니다.
+이 구조는 두 경로로 나눠 설명합니다.
 
 1. **쓰기 경로:** 게시글을 저장하고 타임라인 재료를 만든다
 2. **읽기 경로:** 사용자별 타임라인을 빠르게 가져온다
@@ -151,7 +160,7 @@ Client
 
 - 게시글 저장 구조와 피드 읽기 구조의 최적화 방향이 다름
 - 정합성 기준이 다를 수 있음
-- 피드는 재생성 가능한 derived data로 둘 수 있음
+- 피드는 원본에서 언제든 다시 만들 수 있는 파생 데이터(derived data)로 둘 수 있음
 
 ### fan-out 전략 비교
 
@@ -161,10 +170,11 @@ Client
 | Fan-out on Read | 읽기 시점에 follow 관계를 따라 post를 모아 조합 | 쓰기 비용이 낮고 celebrity 대응이 쉬움 | 읽기 지연과 조합 비용이 커짐 | celebrity 비중이 크고 쓰기 fan-out이 비싼 경우 |
 | Hybrid | 일반 사용자는 write fan-out, celebrity는 read fan-out | 읽기 성능과 쓰기 비용 균형 | 구현과 운영이 복잡함 | 대규모 서비스, follower 분포 편차가 큰 경우 |
 
-대규모 서비스에서는 보통 **hybrid** 로 설명하는 편이 가장 현실적입니다.[^meta-taobench][^meta-dragon]
+대규모 서비스에서는 보통 **hybrid** 로 설명하는 편이 가장 현실적입니다. Twitter도 일반 계정은 쓰기 시점에 팔로워 타임라인(Redis, 사용자당 최대 800개)으로 fan-out하고, 팔로워가 매우 많은 계정은 fan-out하지 않고 읽기 시점에 병합하는 방향으로 옮겨 가는 중이라고 소개했습니다.[^twitter-timelines][^twitter-timelines-summary]
 
-- follower 수가 작은 사용자는 미리 타임라인에 push
-- celebrity는 참조만 두거나 읽기 시점에 merge
+- 팔로워 수가 작은 사용자는 미리 타임라인에 push
+- 유명 계정은 참조만 두거나 읽기 시점에 merge
+- 최근 접속하지 않은 사용자에게는 fan-out을 생략하고, 다시 접속할 때 타임라인을 재구성
 
 이렇게 하면 일반 사용자의 피드는 빠르게 유지하면서,  
 hot key와 write amplification을 완화할 수 있습니다.
@@ -258,13 +268,13 @@ cursor 기반 pagination이 자연스러운 이유는 다음과 같습니다.
 - **피드 생성 지연:** fan-out queue lag가 커지면 새 글 반영이 늦어짐
 - **캐시 장애:** cache miss 폭증으로 timeline store와 post store가 함께 흔들릴 수 있음
 - **중복 노출:** 재시도나 비동기 중복 실행으로 같은 post가 반복 노출될 수 있음
-- **삭제 반영 지연:** 이미 materialized timeline에 남은 post를 빨리 숨겨야 함
+- **삭제 반영 지연:** 미리 만들어 둔 타임라인에 남은 게시글을 빨리 숨겨야 함
 
-이때 좋은 답변은 다음 원칙을 같이 말합니다.
+이때 다음 원칙을 같이 말하면 답변이 단단해집니다.
 
 - **핵심 경로와 부가 경로 분리:** 좋아요 수, 뷰 수는 늦어져도 피드 자체는 떠야 함
-- **degraded mode 허용:** 랭킹이 깨지면 최신순 fallback을 둘 수 있음
-- **재계산 가능성 확보:** timeline은 derived data이므로 재생성 경로를 둠
+- **기능 저하 모드(degraded mode) 허용:** 랭킹이 깨지면 최신순으로 대체할 수 있음
+- **재계산 가능성 확보:** 타임라인은 파생 데이터이므로 재생성 경로를 둠
 - **관측 지표 명확화:** cache hit ratio, fan-out lag, read latency, duplication rate, dropped task
 
 운영성은 [모니터링 및 로깅 (Monitoring & Logging)](monitoring-and-logging.md) 문서와 같이 설명하면 자연스럽습니다.  
@@ -276,7 +286,7 @@ cursor 기반 pagination이 자연스러운 이유는 다음과 같습니다.
 
 뉴스 피드 문제에서 답변이 강해지려면 다음 식으로 정리하는 편이 좋습니다.
 
-1. **조회 지연을 우선하면** 미리 timeline을 materialize하는 전략이 유리하다
+1. **조회 지연을 우선하면** 타임라인을 미리 만들어 두는 전략이 유리하다
 2. **쓰기 비용과 celebrity 대응을 우선하면** read-time merge가 유리하다
 3. **둘 다 중요하면** hybrid로 간다
 
@@ -291,8 +301,8 @@ cursor 기반 pagination이 자연스러운 이유는 다음과 같습니다.
 - 그 대가가 무엇인지
 - 어떤 예외 케이스를 따로 처리하는지
 
-좋은 답변은 "뉴스 피드는 Redis로 합니다"가 아니라,  
-**피드가 읽기 최적화 문제이며, celebrity 때문에 단일 전략이 잘 안 맞아 hybrid가 현실적이다**는 점을 설명하는 답변입니다.
+"뉴스 피드는 Redis로 합니다"에서 멈추지 말고,  
+**피드가 읽기 최적화 문제이며, 유명 계정의 쓰기 증폭 때문에 단일 전략이 잘 안 맞아 hybrid가 현실적이다**는 점까지 설명합니다.
 
 ---
 
@@ -313,7 +323,10 @@ cursor 기반 pagination이 자연스러운 이유는 다음과 같습니다.
 5. **캐시가 날아가면 어떻게 할 것인가**
    - timeline store fallback, batch fetch, request coalescing, rate limit 같은 보호 장치를 같이 말하면 좋습니다.
 
-6. **celebrity 글 발행과 push notification은 어떻게 연결할 것인가**
+6. **유명 계정으로 볼 팔로워 임계값은 어떻게 정할 것인가**
+   - 고정 숫자보다 "팔로워 수 × 작성 빈도"로 계산한 fan-out 비용과 워커 처리량을 기준으로 정한다고 답하는 편이 좋습니다. 임계값을 넘는 순간 이미 타임라인에 들어간 글과 읽기 시점 병합 결과가 겹칠 수 있으므로 중복 제거가 필요하다는 점도 함께 말합니다.
+
+7. **celebrity 글 발행과 push notification은 어떻게 연결할 것인가**
    - 피드 반영과 푸시 발송은 동기 처리로 묶지 않고, 별도 이벤트 경로로 분리해 지연이나 실패가 홈 피드 핵심 경로를 막지 않게 한다고 설명하는 편이 좋습니다.
 
 ---
@@ -322,14 +335,14 @@ cursor 기반 pagination이 자연스러운 이유는 다음과 같습니다.
 
 - **뉴스 피드는 읽기 최적화와 개인화가 함께 있는 문제라서 타임라인 읽기 모델을 따로 두는 설명이 자연스럽습니다.**
 - **fan-out on write, fan-out on read, hybrid의 장단점을 비교할 수 있어야 합니다.**
-- **celebrity 문제, hot partition, write amplification을 짚어야 답변이 시니어답게 들립니다.**
+- **작성 QPS × 평균 팔로워 수로 fan-out 쓰기량을 계산하고, 유명 계정 문제와 hot partition으로 연결하면 hybrid 결론에 근거가 생깁니다.**
 - **pagination, 캐시, batch fetch, 중복 제거 같은 읽기 경로 디테일을 같이 말하면 좋습니다.**
-- **피드 저장소는 원본 사실이 아니라 재생성 가능한 derived data로 보는 편이 운영 설명이 쉬워집니다.**
+- **피드 저장소는 원본 사실이 아니라 재생성 가능한 파생 데이터로 보는 편이 운영 설명이 쉬워집니다.**
 
 ---
 
 ## 참고 자료
 
-[^meta-taobench]: [Meta Engineering, "Open-sourcing TAOBench: An end-to-end social network benchmark"](https://engineering.fb.com/2022/09/07/core-infra/taobench/)
-[^meta-dragon]: [Meta Engineering, "Dragon: A distributed graph query engine"](https://engineering.fb.com/2016/03/18/data-infrastructure/dragon-a-distributed-graph-query-engine/)
+[^twitter-timelines]: [InfoQ, Raffi Krikorian, "Timelines at Scale" (QCon San Francisco 2012)](https://www.infoq.com/presentations/Twitter-Timeline-Scalability/)
+[^twitter-timelines-summary]: [High Scalability, "The Architecture Twitter Uses To Deal With 150M Active Users, 300K QPS, A 22 MB/S Firehose, And Send Tweets In Under 5 Seconds"](https://highscalability.com/the-architecture-twitter-uses-to-deal-with-150m-active-users/)
 [^redis-sorted-sets]: [Redis Docs, "Redis sorted sets"](https://redis.io/docs/latest/develop/data-types/sorted-sets/)

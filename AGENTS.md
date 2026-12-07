@@ -22,6 +22,7 @@ This repository is a Korean backend interview guide organized as Markdown conten
 - Favor natural Korean over leftover English phrasing in body text. Replace fragments like `lightweight mechanism` with a Korean explanation unless the English term itself is the concept being taught.
 - When researching factual claims, prefer official documentation first. For behavior, guarantees, pricing, limits, or architecture details that may drift over time, verify with primary sources and add footnotes in `## 참고 자료`.
 - Use citations selectively for the parts that actually need verification. General explanation does not need a footnote on every sentence, but corrected or potentially contentious claims should be traceable to an official source.
+- Keep depth at interview level: what a candidate says in a 2–3 minute answer plus the likely follow-up. Add a version-specific fact only when it changes the answer to a common question (e.g. Kafka KRaft, Python free-threading). Skip patch-level changes, "latest version is X" numbers, exact release dates, and claims that cannot be confirmed in a primary source — they rot fast and pull the document toward release notes. Reviewers should not flag missing trivia of this kind as Critical.
 
 ## Dynamic Discovery
 

@@ -1,6 +1,6 @@
 ---
 title: 분산 데이터 처리 (Distributed Data Processing)
-description: 분산 트랜잭션, 이벤트, 일관성처럼 여러 저장소에 걸친 데이터 처리를 설명할 때 핵심 포인트를 정리했습니다.
+description: Outbox, CDC, 멱등 소비, 순서 보장처럼 DB 변경을 메시지 브로커와 다른 저장소로 안전하게 전파할 때의 핵심 포인트를 정리했습니다.
 parent: 데이터베이스
 nav_order: 5
 ---
@@ -41,7 +41,12 @@ nav_order: 5
 즉, 분산 데이터 처리의 핵심은  
 **데이터 변경과 외부 시스템 전파를 어떻게 일관성 있게 연결할지**입니다.
 
-트랜잭션 일반론은 [트랜잭션 처리 및 일관성](transaction.md), 복구 관점은 [백업과 복구 (Backup & Recovery)](backup-and-recovery.md) 문서와 같이 보면 좋습니다.
+이 문서는 **DB 변경을 외부로 전파하는 구현 방법(Outbox, CDC, 멱등 소비)** 에 집중합니다. 이름이 비슷한 다른 주제는 다음 문서에서 다룹니다.
+
+- **2PC, Saga 같은 분산 트랜잭션:** [데이터베이스 트랜잭션과 일관성](transaction.md)
+- **Spark, MapReduce 같은 대용량 배치 처리:** [하둡 생태계 (Hadoop Ecosystem)](../cloud/hadoop-ecosystem.md)
+- **Flink, Kafka Streams 같은 스트림 처리 엔진:** [스트림 처리 (Stream Processing)](../cloud/stream-processing.md)
+- **복구 관점:** [백업과 복구 (Backup and Recovery)](backup-and-recovery.md)
 
 ---
 
@@ -65,8 +70,8 @@ nav_order: 5
 - 이벤트 발행 성공, 주문 저장 rollback
 - 발행 재시도 중 중복 이벤트 생성
 
-좋은 답변은 "트랜잭션으로 묶는다"에서 끝나지 않습니다.  
-**같은 DB 안에서의 원자성과, 외부 시스템까지 포함한 전파 보장은 다르다**고 먼저 구분하는 편이 좋습니다.
+"트랜잭션으로 묶는다"에서 멈추지 말고,  
+**같은 DB 안에서의 원자성과, 외부 시스템까지 포함한 전파 보장은 다르다**고 먼저 구분합니다.
 
 Kafka의 producer/consumer, offset, rebalance 같은 구현 상세는 [Kafka (Apache Kafka)](../cloud/kafka.md) 문서가 더 직접적인 심화 자료입니다.
 
@@ -76,7 +81,7 @@ Kafka의 producer/consumer, offset, rebalance 같은 구현 상세는 [Kafka (Ap
 
 **Outbox Pattern** 은 애플리케이션 데이터와 이벤트 발행 정보를 **같은 데이터베이스 트랜잭션 안에 함께 기록**하는 방식입니다.
 
-대표 흐름은 다음과 같습니다.
+대표 흐름은 다음과 같습니다.[^ms-outbox]
 
 1. 주문 데이터를 저장한다
 2. `outbox_events` 같은 테이블에 발행할 이벤트를 함께 저장한다
@@ -88,7 +93,7 @@ Kafka의 producer/consumer, offset, rebalance 같은 구현 상세는 [Kafka (Ap
 - **장점:** 주문은 저장됐는데 이벤트가 아예 기록되지 않는 문제를 줄일 수 있음
 - **장점:** 애플리케이션 레벨에서 구현하기 비교적 명확함
 - **단점:** outbox 테이블 청소, 재시도, 발행 상태 관리가 필요함
-- **단점:** "즉시 발행"이 아니라 비동기 전파로 감각이 바뀜
+- **단점:** 발행이 커밋 이후 비동기로 일어나므로, 소비자는 전파 지연을 전제로 설계해야 함
 
 간단한 예시는 다음과 같습니다.
 
@@ -116,7 +121,13 @@ CREATE TABLE outbox_events (
 **CDC(Change Data Capture)** 는  
 데이터베이스의 변경 사항을 읽어 다른 시스템으로 전달하는 방식입니다.
 
-Outbox가 애플리케이션 주도 패턴이라면, CDC는 보통 **DB 변경 로그나 테이블 변경 자체를 읽는 방식**으로 설명할 수 있습니다.
+CDC는 보통 **DB 변경 로그(WAL, binlog)를 읽는 방식**으로 설명합니다.[^ms-log-tailing][^debezium-features] 여기서 자주 헷갈리는 점은 Outbox와 CDC가 서로 대체 관계가 아니라는 것입니다. 무엇을 읽느냐에 따라 세 가지 구성으로 나눠 설명하면 정확합니다.
+
+| **구성** | **동작** | **특징** |
+| --- | --- | --- |
+| 도메인 테이블 직접 CDC | `orders` 같은 업무 테이블의 변경을 그대로 전파 | 애플리케이션 수정이 없지만, 내부 스키마가 외부 계약이 되고 비즈니스 의미가 약함 |
+| Outbox + log-based CDC | Outbox 테이블의 INSERT만 로그에서 읽어 발행 | 이벤트 형태는 애플리케이션이 정하고, 릴레이는 polling 없이 로그로 처리(Debezium Outbox Event Router 구성)[^debezium-outbox] |
+| Outbox + polling | 워커가 Outbox 테이블을 주기적으로 조회해 발행 | 도구 의존이 적고 단순하지만 polling 지연과 경합 관리 필요 |
 
 대표 활용은 다음과 같습니다.
 
@@ -126,7 +137,7 @@ Outbox가 애플리케이션 주도 패턴이라면, CDC는 보통 **DB 변경 �
 - 다른 서비스로의 비동기 데이터 전파
 
 여기서 데이터 웨어하우스, lake, 실시간 분석 저장소가 왜 필요한지는  
-[OLTP와 OLAP (OLTP vs OLAP)](oltp-vs-olap.md) 문서와 같이 보면 서비스 트랜잭션 시스템과 분석 시스템의 경계가 더 선명해집니다.
+[OLTP와 OLAP (OLTP vs OLAP)](oltp-vs-olap.md) 문서와 같이 보면 서비스 트랜잭션 시스템과 분석 시스템의 경계가 더 선명해집니다. CDC 이벤트를 받아 집계·조인하는 처리 계층은 [스트림 처리 (Stream Processing)](../cloud/stream-processing.md) 문서와 연결됩니다.
 
 CDC의 장점과 주의점은 다음과 같습니다.
 
@@ -142,7 +153,7 @@ CDC의 장점과 주의점은 다음과 같습니다.
 
 ## Polling Publisher와 Log-Based CDC
 
-분산 데이터 전파를 구현할 때 자주 비교하는 두 방식입니다.
+Outbox를 쓰기로 했다면, 그 테이블을 브로커로 옮기는 **릴레이(relay)** 를 어떻게 만들지 고르게 됩니다. 자주 비교하는 두 방식입니다.
 
 | **방식** | **동작** | **장점** | **주의점** |
 | --- | --- | --- | --- |
@@ -157,6 +168,19 @@ CDC의 장점과 주의점은 다음과 같습니다.
 - **장점:** 디버깅 경로가 단순함
 - **주의점:** polling 간격 때문에 지연이 생길 수 있음
 - **주의점:** 여러 워커가 동시에 읽을 때 중복 발행 방지 장치가 필요함
+- **주의점:** ID 순서와 커밋 순서가 다를 수 있음. 동시 트랜잭션에서 `id=101`이 `id=100`보다 먼저 커밋되면, "마지막으로 읽은 id 이후"만 조회하는 워커는 100을 영영 건너뜁니다. 그래서 `status = PENDING`처럼 미발행 여부로 조회하고, 발행 순서가 커밋 순서와 다를 수 있다는 점은 소비자의 버전 비교로 흡수합니다.
+
+여러 워커가 같은 row를 집지 않게 하는 흔한 방법은 `FOR UPDATE SKIP LOCKED`입니다.
+
+```sql
+SELECT id, payload FROM outbox_events
+WHERE status = 'PENDING'
+ORDER BY id
+LIMIT 100
+FOR UPDATE SKIP LOCKED;
+```
+
+다른 워커가 잠근 row는 건너뛰므로 대기 없이 일을 나눠 가질 수 있습니다. 대신 같은 aggregate의 이벤트가 서로 다른 워커로 흩어져 발행 순서가 바뀔 수 있으므로, 순서가 중요하면 aggregate 단위로 워커를 나누거나 [순서 보장](#순서-보장과-재처리)에서 설명할 버전 비교를 함께 씁니다. 락 옵션의 트레이드오프는 [데이터베이스 동시성 제어와 락](concurrency-control-and-locking.md#locking-read) 문서를 참고합니다.
 
 ### Log-Based CDC
 
@@ -166,10 +190,11 @@ DB의 WAL, binlog 같은 변경 로그를 읽어 downstream으로 흘립니다.
 - **장점:** 고처리량 전파 파이프라인에 잘 맞는 경우가 많음
 - **주의점:** 운영 도구, offset, 스키마 변경 관리가 더 어려움
 
-좋은 답변은 둘 중 하나를 절대화하지 않습니다.
+둘 중 하나를 절대화하지 않고 규모와 운영 역량으로 고릅니다.
 
-- 애플리케이션 이벤트와 비즈니스 문맥이 중요하면 Outbox + polling이 자연스러울 수 있음
-- 데이터 파이프라인이나 검색/분석 동기화는 log-based CDC가 더 잘 맞을 수 있음
+- 처리량이 크지 않고 운영 도구를 늘리기 싫으면 Outbox + polling이 단순함
+- 처리량이 크거나 지연을 줄여야 하면 Outbox + log-based CDC
+- 검색/분석 동기화처럼 업무 이벤트보다 행 변경 자체가 필요하면 도메인 테이블 직접 CDC
 
 ---
 
@@ -198,20 +223,27 @@ DB의 WAL, binlog 같은 변경 로그를 읽어 downstream으로 흘립니다.
 
 ### 멱등성 구현 패턴
 
-가장 흔한 방식은 **처리 이력을 별도 테이블로 관리하는 방법**입니다.
-
-예를 들어 consumer가 이벤트를 처리할 때:
-
-1. `event_id`를 `processed_events` 같은 테이블에 기록 시도
-2. 이미 같은 `event_id`가 있으면 중복 처리로 보고 종료
-3. 처음 보는 이벤트만 실제 비즈니스 로직 수행
+가장 흔한 방식은 **처리 이력을 별도 테이블(처리 기록 테이블, Inbox 테이블이라고도 부름)로 관리하는 방법**입니다. 핵심은 **처리 기록 INSERT와 비즈니스 상태 변경을 같은 로컬 트랜잭션으로 커밋하는 것**입니다.[^ms-idempotent-consumer]
 
 ```sql
 CREATE TABLE processed_events (
   event_id VARCHAR(100) PRIMARY KEY,
   processed_at TIMESTAMP NOT NULL
 );
+
+BEGIN;
+-- 1) 처리 기록. 이미 있으면 PK 충돌로 실패
+INSERT INTO processed_events (event_id, processed_at) VALUES ('evt-123', now());
+-- 2) 같은 트랜잭션 안에서 비즈니스 상태 변경
+UPDATE orders SET status = 'PAID' WHERE id = 42;
+COMMIT;
+-- 3) 커밋 후 브로커에 ack (offset commit)
 ```
+
+- **PK 충돌이 나면:** 이미 처리된 이벤트이므로 트랜잭션을 롤백하고 비즈니스 로직 없이 ack합니다.
+- **같은 트랜잭션이어야 하는 이유:** 기록과 상태 변경을 따로 커밋하면, "기록 성공 → 비즈니스 반영 실패" 뒤 재전송된 이벤트가 중복으로 판정돼 **영구 유실**됩니다. 반대 순서면 "반영 성공 → 기록 실패" 뒤 중복 반영됩니다.
+- **조건:** 처리 기록 테이블과 비즈니스 데이터가 **같은 DB에 있어야** 이 방식이 성립합니다. 외부 API 호출처럼 같은 트랜잭션에 넣을 수 없는 부수 효과는 상대 시스템의 멱등 키(`Idempotency-Key`)에 의존해야 합니다.
+- **ack는 커밋 뒤:** 커밋 전에 ack하면 커밋 실패 시 메시지가 사라집니다. 커밋 후 ack 전에 죽으면 재전송되지만, 처리 기록 덕분에 무시됩니다.
 
 이 패턴의 핵심은 다음과 같습니다.
 
@@ -233,8 +265,8 @@ CREATE TABLE processed_events (
 - 이미 `payment_id` 가 처리된 적이 있으면 다시 반영하지 않음
 - 주문 상태가 이미 `PAID` 이면 중복 갱신을 무시
 
-면접에서는 "메시지 브로커가 exactly-once를 보장한다"보다  
-**애플리케이션도 중복에 안전하게 설계해야 한다**고 설명하는 편이 좋습니다.
+면접에서는 "메시지 브로커가 exactly-once를 보장한다"에 기대기보다  
+**브로커의 보장은 브로커 안까지이고, DB 반영까지는 애플리케이션이 멱등하게 만든다**고 설명합니다.
 
 ---
 
@@ -255,6 +287,11 @@ CREATE TABLE processed_events (
 - 같은 aggregate의 이벤트 순서를 보장해야 하는가
 - 순서가 조금 어긋나도 재시도로 수렴할 수 있는가
 - consumer가 out-of-order 이벤트를 임시 보관하거나 무시할 수 있는가
+
+Kafka를 쓴다면 구체적인 답은 두 가지입니다.
+
+- **파티션 키 = aggregate ID:** Kafka는 파티션 안에서만 순서를 보장하므로, `order_id`를 키로 쓰면 같은 주문의 이벤트가 같은 파티션에 순서대로 쌓입니다.[^kafka-intro] 다만 파티션 수를 늘리면 키와 파티션의 매핑이 바뀌어 전환 구간에 순서가 깨질 수 있습니다.
+- **버전 번호로 오래된 이벤트 무시:** 이벤트에 aggregate의 `version`을 담고, 소비자는 저장된 버전보다 작거나 같은 이벤트를 버립니다(`UPDATE ... WHERE id = ? AND version < ?`). 재시도나 재처리로 순서가 뒤바뀌어도 최신 상태로 수렴합니다.
 
 재처리(Reprocessing)도 중요합니다.
 
@@ -294,10 +331,10 @@ CREATE TABLE processed_events (
 4. 필요하면 DLQ로 격리
 5. 멱등성을 전제로 재처리
 
-좋은 답변은 "재시도합니다"보다  
-**재시도, 격리, 재처리, 추적 가능성까지 운영 체계로 설명하는 것**입니다.
+"재시도합니다"에서 멈추지 말고  
+**재시도, 격리, 재처리, 추적 가능성까지 운영 체계로 설명합니다.**
 
-복구 훈련과 운영 절차는 [백업과 복구 (Backup & Recovery)](backup-and-recovery.md) 문서와 연결해서 보면 좋습니다.
+복구 훈련과 운영 절차는 [백업과 복구 (Backup and Recovery)](backup-and-recovery.md) 문서와 연결해서 보면 좋습니다.
 
 ---
 
@@ -305,14 +342,18 @@ CREATE TABLE processed_events (
 
 - **분산 데이터 처리의 핵심은 DB 커밋과 외부 시스템 전파를 어떻게 연결할지입니다.**
 - **Outbox Pattern은 데이터 변경과 이벤트 기록을 같은 트랜잭션 안에 묶는 데 유용합니다.**
-- **CDC는 변경 로그를 활용한 전파 방식으로, 데이터 파이프라인과 동기화에 강점이 있습니다.**
+- **CDC는 Outbox의 대안이라기보다 릴레이 방법 중 하나이며, 도메인 테이블 직접 CDC는 데이터 파이프라인과 동기화에 강점이 있습니다.**
 - **중복은 생길 수 있다고 가정하고, 소비자를 멱등하게 설계하는 편이 안전합니다.**
-- **좋은 답변은 순서 보장, 재처리, DLQ, offset 관리 같은 운영 포인트까지 함께 설명합니다.**
+- **멱등 처리는 처리 기록 INSERT와 상태 변경을 같은 로컬 트랜잭션으로 커밋하고, ack는 커밋 뒤에 보냅니다.**
+- **순서는 파티션 키와 이벤트 버전으로 지키고, 재처리, DLQ, offset 관리 같은 운영 포인트까지 함께 설명합니다.**
 
 ---
 
 ## 참고 자료
 
-- [Debezium Docs, "Outbox Event Router"](https://debezium.io/documentation/reference/stable/transformations/outbox-event-router.html)
-- [Debezium Docs, "Change Data Capture"](https://debezium.io/documentation/reference/stable/features.html)
-- [Microservices.io, "Transactional Outbox"](https://microservices.io/patterns/data/transactional-outbox.html)
+[^ms-outbox]: [Microservices.io, "Pattern: Transactional outbox"](https://microservices.io/patterns/data/transactional-outbox.html)
+[^ms-log-tailing]: [Microservices.io, "Pattern: Transaction log tailing"](https://microservices.io/patterns/data/transaction-log-tailing.html)
+[^debezium-features]: [Debezium Docs, "Debezium Features"](https://debezium.io/documentation/reference/stable/features.html)
+[^debezium-outbox]: [Debezium Docs, "Outbox Event Router"](https://debezium.io/documentation/reference/stable/transformations/outbox-event-router.html)
+[^ms-idempotent-consumer]: [Microservices.io, "Pattern: Idempotent Consumer"](https://microservices.io/patterns/communication-style/idempotent-consumer.html)
+[^kafka-intro]: [Apache Kafka Docs, "Introduction"](https://kafka.apache.org/41/getting-started/introduction/)

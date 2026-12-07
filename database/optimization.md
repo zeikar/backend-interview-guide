@@ -16,6 +16,7 @@ nav_order: 10
   - [인덱스가 오히려 해가 되는 경우](#인덱스가-오히려-해가-되는-경우)
   - [복합 인덱스와 커버링 인덱스](#복합-인덱스와-커버링-인덱스)
 - [쿼리 최적화](#쿼리-최적화)
+  - [OFFSET 페이지네이션과 Keyset 페이지네이션](#offset-페이지네이션과-keyset-페이지네이션)
 - [스키마와 파티셔닝 최적화](#스키마와-파티셔닝-최적화)
 - [운영 관점에서 확인할 항목](#운영-관점에서-확인할-항목)
 - [면접 포인트](#면접-포인트)
@@ -33,6 +34,8 @@ nav_order: 10
 - 왜 느린가
 - 병목이 CPU, I/O, 락, 네트워크, 인덱스 부재 중 어디에 있는가
 - 구조를 바꿔야 하는가, 아니면 쿼리만 고치면 되는가
+
+이 문서는 **이미 있는 데이터베이스에서 느린 쿼리를 찾고 고치는 구현·운영 관점**을 다룹니다. 조인 종류와 SQL 처리 순서 같은 기본은 [RDBMS와 SQL](sql-and-rdbms.md), 엔진별 저장 구조 차이는 [PostgreSQL / MySQL](postgresql-mysql.md), 한 대로 버티지 못할 때의 복제와 샤딩은 [데이터베이스 스케일링](scaling.md) 문서로 이어집니다.
 
 ---
 
@@ -76,7 +79,14 @@ nav_order: 10
 
 ### 복합 인덱스와 커버링 인덱스
 
-**복합 인덱스** 는 여러 컬럼을 묶어 만든 인덱스입니다. 일반적으로 leftmost prefix를 고려해 컬럼 순서를 설계해야 합니다.[^postgres-multicolumn]
+**복합 인덱스** 는 여러 컬럼을 묶어 만든 인덱스입니다. B-Tree 복합 인덱스는 앞 컬럼부터 정렬돼 있으므로, 선두 컬럼부터 순서대로 조건이 걸려야 탐색 범위를 좁힐 수 있습니다(leftmost prefix).[^postgres-multicolumn]
+
+컬럼 순서는 보통 다음 규칙으로 정합니다.
+
+1. **동등 조건(`=`, `IN`) 컬럼을 앞에 둔다**
+2. **그다음 정렬(`ORDER BY`) 컬럼을 둔다:** 인덱스 순서 그대로 읽으면 정렬 단계가 사라집니다.
+3. **범위 조건(`>`, `<`, `BETWEEN`) 컬럼은 뒤에 둔다:** 범위 조건이 걸린 컬럼 뒤의 컬럼은 탐색 범위를 좁히는 데 쓰이지 못하고 필터로만 쓰입니다.
+4. 동등 조건끼리는 자주 단독으로 쓰이는 컬럼, 선택도가 높은 컬럼을 앞에 두는 편이 재사용성이 좋습니다.
 
 예를 들어 다음 쿼리가 핵심이라면:
 
@@ -95,10 +105,16 @@ CREATE INDEX idx_orders_user_status_created_at
 ON orders (user_id, status, created_at DESC);
 ```
 
+`user_id`, `status`는 동등 조건이고 `created_at`은 정렬이므로 이 순서가 됩니다. 만약 조건이 `created_at >= ?` 범위로 바뀌고 정렬이 없다면, `(user_id, status, created_at)` 순서는 그대로 유효합니다. 반대로 `(created_at, user_id, status)`로 만들면 범위 조건이 맨 앞에 와서 뒤 컬럼이 탐색에 쓰이지 못합니다.
+
+leftmost prefix는 여전히 기본 원칙이지만, 최근 엔진은 예외를 조금 넓혔습니다. PostgreSQL 18은 B-tree skip scan을 도입해 선두 컬럼 조건이 없어도 뒤 컬럼 조건으로 인덱스를 쓸 수 있는 경우가 생겼고, MySQL 8.0 이후에도 제한된 조건에서 skip scan range access가 있습니다.[^postgres-18-release][^mysql-skip-scan] 둘 다 선두 컬럼의 고유 값 수가 적을 때 효과가 있으므로, 설계 원칙을 바꾸기보다 "선두 컬럼 없이도 실행 계획에 인덱스가 나올 수 있다"는 정도로 이해하면 됩니다.
+
 **커버링 인덱스** 는 조회에 필요한 컬럼을 인덱스만으로 충족시키는 방식입니다.
 
 - **장점:** 테이블 본문 접근을 줄여 I/O를 절감할 수 있습니다.
 - **단점:** 인덱스가 커지고, 쓰기 비용이 증가합니다.
+- **PostgreSQL:** `INCLUDE` 절로 탐색 키가 아닌 컬럼을 리프에만 담을 수 있습니다. 다만 index-only scan은 visibility map이 "모든 행이 보이는 페이지"로 표시된 경우에만 heap 접근을 건너뛰므로, VACUUM이 밀리면 효과가 줄어듭니다.[^postgres-index-only]
+- **MySQL InnoDB:** 세컨더리 인덱스 리프에 PK가 들어 있어, PK 컬럼은 따로 넣지 않아도 커버됩니다.
 
 | **항목** | **단일 인덱스** | **복합 인덱스** | **커버링 인덱스** |
 | --- | --- | --- | --- |
@@ -115,11 +131,26 @@ ON orders (user_id, status, created_at DESC);
 - **필요한 컬럼만 조회:** `SELECT *` 는 네트워크와 I/O를 불필요하게 늘립니다.
 - **불필요한 정렬 제거:** 이미 인덱스로 해결 가능한 정렬인지 확인합니다.
 - **대량 범위 조회 분할:** 한 번에 너무 많은 row를 읽지 않도록 페이지네이션이나 배치 처리를 씁니다.
-- **함수 사용 주의:** 인덱스 컬럼에 함수가 적용되면 인덱스를 못 타는 경우가 많습니다.
-- **JOIN 순서와 드라이빙 테이블 점검:** 작은 집합을 먼저 줄이고 조인하는 편이 유리합니다.
+- **함수와 형변환 주의:** `WHERE DATE(created_at) = ?`처럼 인덱스 컬럼에 함수를 적용하거나, 문자열 컬럼을 숫자와 비교해 암묵적 형변환이 일어나면 인덱스를 못 타는 경우가 많습니다. 조건을 범위로 바꾸거나(`created_at >= ? AND created_at < ?`), 함수 결과에 표현식 인덱스를 만듭니다.
+- **조인 순서와 드라이빙 테이블 점검:** 조인 순서는 옵티마이저가 통계와 조건 선택도로 고릅니다. 실행 계획에서 추정 rows와 실제 rows가 크게 다르면 통계 갱신(`ANALYZE`)을 먼저 하고, 그래도 틀리면 쿼리 재작성이나 힌트를 검토합니다.
 - **N+1 문제 제거:** 애플리케이션 레벨에서 반복 쿼리 대신 join, batch fetch, preloading을 사용합니다.
 
 면접에서는 "인덱스를 걸었습니다"보다 "`EXPLAIN`으로 풀 스캔을 확인하고, 조건 순서에 맞는 복합 인덱스로 바꿨다"까지 말해야 답변이 강해집니다.
+
+### OFFSET 페이지네이션과 Keyset 페이지네이션
+
+`LIMIT 20 OFFSET 100000`은 앞의 10만 건을 읽고 버린 뒤 20건을 돌려주므로, 뒤 페이지로 갈수록 느려집니다. 마지막으로 본 키를 기준으로 이어 읽는 **keyset(cursor) 페이지네이션**은 인덱스에서 바로 시작 위치를 찾으므로 깊이와 무관하게 일정한 비용이 듭니다.
+
+```sql
+SELECT id, created_at
+FROM orders
+WHERE user_id = 100
+  AND (created_at, id) < (:last_created_at, :last_id)
+ORDER BY created_at DESC, id DESC
+LIMIT 20;
+```
+
+대신 임의 페이지 번호로 바로 이동하기 어렵고, 정렬 키가 유일하지 않으면 `id`처럼 동점을 깨는 컬럼을 함께 써야 합니다. 행 값 비교(`(a, b) < (x, y)`)는 PostgreSQL에서는 인덱스를 잘 활용하지만, MySQL에서는 실행 계획을 확인하고 필요하면 `a < x OR (a = x AND b < y)` 형태로 풀어 씁니다.
 
 ### N+1 문제
 
@@ -144,7 +175,7 @@ ON orders (user_id, status, created_at DESC);
 - **batch fetch / preloading:** 여러 키를 모아 `IN (...)` 형태로 조회
 - **projection 사용:** 필요한 컬럼만 조회해서 응답 DTO로 바로 매핑
 
-좋은 답변은 "join으로 해결합니다"에서 멈추지 않습니다.
+"join으로 해결합니다"에서 멈추지 말고 다음을 같이 확인합니다.
 
 - join이 row 수를 과도하게 불릴 수 있는가
 - batch fetch가 더 나은가
@@ -179,13 +210,15 @@ ON orders (user_id, status, created_at DESC);
 - **버퍼 캐시 히트율:** 디스크 I/O 병목 여부를 판단하는 데 중요합니다.
 - **인덱스 사용률:** 거의 안 쓰는 인덱스는 제거 후보입니다.
 - **증가 속도:** 지금 빠른 구조도 데이터 10배 증가 시 유지되는지 봐야 합니다.
+- **커넥션 수:** 커넥션 풀 합계가 `max_connections`에 가까워지는지 봅니다. 대응은 [데이터베이스 스케일링](scaling.md)에서 다룹니다.
 
 ---
 
 ## 면접 포인트
 
 - **최적화는 인덱스 추가가 아니라 병목 진단부터 시작합니다.**
-- **복합 인덱스는 컬럼 순서가 핵심입니다.**
+- **복합 인덱스는 동등 조건 → 정렬 → 범위 조건 순서로 컬럼을 배치하고, 범위 조건 뒤 컬럼은 탐색에 쓰이지 못한다는 점을 설명할 수 있어야 합니다.**
+- **깊은 OFFSET 페이지네이션은 keyset 페이지네이션으로 바꿔 비용을 일정하게 유지합니다.**
 - **읽기 성능을 높이면 쓰기 비용과 저장 공간 비용이 함께 증가합니다.**
 - **파티셔닝은 운영성과 삭제 효율에도 큰 영향을 줍니다.**
 - **실행 계획을 읽고 변경 전후를 수치로 비교할 수 있어야 실무형 답변이 됩니다.**
@@ -197,3 +230,6 @@ ON orders (user_id, status, created_at DESC);
 [^postgres-explain]: [PostgreSQL Docs, "Using EXPLAIN"](https://www.postgresql.org/docs/current/using-explain.html)
 [^postgres-multicolumn]: [PostgreSQL Docs, "Multicolumn Indexes"](https://www.postgresql.org/docs/current/indexes-multicolumn.html)
 [^postgres-partitioning]: [PostgreSQL Docs, "Table Partitioning"](https://www.postgresql.org/docs/current/ddl-partitioning.html)
+[^postgres-index-only]: [PostgreSQL Docs, "Index-Only Scans and Covering Indexes"](https://www.postgresql.org/docs/current/indexes-index-only-scans.html)
+[^postgres-18-release]: [PostgreSQL Docs, "Release 18"](https://www.postgresql.org/docs/release/18.0/)
+[^mysql-skip-scan]: [MySQL 8.4 Reference Manual, "Range Optimization - Skip Scan Range Access Method"](https://dev.mysql.com/doc/refman/8.4/en/range-optimization.html)

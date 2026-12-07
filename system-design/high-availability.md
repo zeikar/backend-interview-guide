@@ -11,6 +11,7 @@ nav_order: 9
 
 - [고가용성이란](#고가용성이란)
 - [왜 고가용성이 중요한가](#왜-고가용성이-중요한가)
+- [가용성을 숫자로 말하기](#가용성을-숫자로-말하기)
 - [단일 장애점 제거](#단일-장애점-제거)
 - [Active-Active와 Active-Passive](#active-active와-active-passive)
 - [멀티 AZ와 멀티 리전 전략](#멀티-az와-멀티-리전-전략)
@@ -34,6 +35,9 @@ nav_order: 9
 
 즉, 고가용성은 완전무결함이 아니라 **장애를 전제로 한 설계**입니다.
 
+이 문서는 **시스템 설계 관점에서 어느 실패 도메인까지 버틸지, 몇 개의 9를 목표로 할지, 그 대가가 무엇인지**를 설명합니다.  
+백업 복원, failover 절차, DR 훈련 같은 운영 상세는 [장애 대응과 DR (Disaster Recovery)](../cloud/disaster-recovery.md) 문서가 더 직접적입니다.
+
 ---
 
 ## 왜 고가용성이 중요한가
@@ -52,6 +56,34 @@ nav_order: 9
 - 조회는 살아 있어야 하고 쓰기는 제한해도 되는가
 
 이런 우선순위가 정해져야 고가용성 전략도 자연스럽게 선택됩니다.
+
+---
+
+## 가용성을 숫자로 말하기
+
+"가용성을 높이겠습니다"보다 **몇 개의 9를 목표로 하는지**와 그 숫자가 무엇을 요구하는지 말하면 설계 근거가 생깁니다.[^sre-availability]
+
+| **가용성** | **연간 허용 다운타임** | **30일 기준** |
+| --- | --- | --- |
+| 99% | 약 3.65일 | 약 7.2시간 |
+| 99.9% | 약 8.76시간 | 약 43.2분 |
+| 99.95% | 약 4.38시간 | 약 21.6분 |
+| 99.99% | 약 52.6분 | 약 4.3분 |
+| 99.999% | 약 5.26분 | 약 26초 |
+
+99.9%는 한 달 40분 남짓이라 사람이 알림을 받고 들어와 고칠 여유가 있습니다. 99.99%는 한 달 4분 남짓이라 **사람이 개입하기 전에 자동 감지와 자동 전환이 끝나야** 합니다. 그래서 9를 하나 더하는 목표는 이중화, 자동 failover, 배포 방식까지 바꾸는 결정입니다.
+
+의존성이 있으면 가용성은 다음처럼 합성됩니다.[^aws-availability]
+
+- **직렬 의존 (하드 의존성):** 모두 살아 있어야 동작하므로 가용성을 곱합니다. 99.99% 서비스가 99.99% 의존성 두 개에 하드 의존하면 99.99%³ ≈ 99.97%가 됩니다. 의존성이 늘수록 내 목표보다 낮아집니다.
+- **병렬 이중화:** 하나만 살아 있어도 되므로 1 − (1 − A)ⁿ입니다. 99.9% 구성 요소 두 개를 독립적으로 두면 1 − 0.001² = 99.9999%입니다.
+- **주의:** 병렬 계산은 장애가 **서로 독립**일 때만 성립합니다. 같은 AZ, 같은 배포, 같은 설정을 공유하면 함께 죽으므로 실제 가용성은 계산보다 훨씬 낮습니다. 이것이 다음 섹션에서 실패 도메인을 나누는 이유입니다.
+
+면접에서는 이렇게 연결하면 됩니다.
+
+> 목표가 99.99%면 월 4분 남짓이라 수동 복구로는 맞출 수 없으니 멀티 AZ와 자동 failover가 필요합니다. 또 하드 의존성 두 개가 모두 99.99%면 제 서비스까지 곱해 99.97%가 되므로, 핵심 경로의 의존성은 줄이거나 실패해도 기능 저하로 버티는 소프트 의존성으로 바꾸겠습니다.
+
+목표 수치를 SLO와 오류 예산으로 운영하는 방법은 [모니터링 및 로깅 (Monitoring & Logging)](monitoring-and-logging.md#알림과-slislo-설계) 문서와 연결됩니다.
 
 ---
 
@@ -95,8 +127,7 @@ nav_order: 9
 - 웹 애플리케이션 서버는 Active-Active 구성이 일반적입니다.
 - 데이터베이스는 primary-standby 구조의 Active-Passive가 더 흔합니다.
 
-면접에서는 "무조건 Active-Active가 더 좋다"는 식으로 말하면 위험합니다.  
-상태 공유와 쓰기 충돌이 복잡한 시스템에서는 Active-Passive가 오히려 더 현실적일 수 있습니다.
+면접에서는 "무조건 Active-Active가 더 좋다"보다 **상태 공유와 쓰기 충돌이 복잡한 시스템에서는 Active-Passive가 더 현실적일 수 있다**는 쪽으로 설명하는 편이 정확합니다.
 
 ---
 
@@ -145,6 +176,8 @@ nav_order: 9
 - **백업은 장애를 막지 못합니다. 대신 복구 가능성을 높입니다.**
 - **자동 failover는 유용하지만, 잘못된 감지로 불필요한 전환이 일어날 수도 있습니다.**
 
+자동 failover에서 가장 자주 나오는 꼬리질문은 **스플릿 브레인(Split-Brain)** 입니다. 네트워크가 잠시 끊겼을 뿐인 옛 primary가 자신이 아직 리더라고 믿고 쓰기를 계속 받으면, primary가 둘이 되어 데이터가 갈라집니다. 그래서 새 리더를 뽑을 때 리더 임기 번호(epoch)나 펜싱 토큰(fencing token)을 올리고, 저장소가 낮은 번호를 가진 옛 리더의 쓰기를 거부하게 만듭니다. 합의와 리더 선출 자체는 [분산 시스템 (Distributed Systems)](distributed-systems.md#split-brain과-fencing) 문서와 연결됩니다.
+
 그래서 데이터 계층을 설명할 때는 다음을 같이 말하는 편이 좋습니다.
 
 - failover 기준
@@ -170,7 +203,7 @@ nav_order: 9
 - **페일오버:** 정상 자원으로 자동 전환
 - **런북:** 수동 개입이 필요할 때 절차를 표준화
 
-여기서 timeout, retry, circuit breaker 자체의 일반 설계 원칙은 [복원력 패턴 (Timeout, Retry, Circuit Breaker)](resilience-patterns.md) 문서가 더 직접적인 심화 자료입니다. 이 문서에서는 **그 패턴들을 고가용성 목표와 복구 전략에 어떻게 연결할지**에 집중하는 편이 좋습니다.
+여기서 timeout, retry, circuit breaker 자체의 일반 설계 원칙은 [복원력 패턴 (Resilience Patterns)](resilience-patterns.md) 문서가 더 직접적인 심화 자료입니다. 이 문서에서는 **그 패턴들을 고가용성 목표와 복구 전략에 어떻게 연결할지**에 집중하는 편이 좋습니다.
 
 운영 목표를 설명할 때는 다음 개념도 자주 나옵니다.
 
@@ -206,10 +239,11 @@ nav_order: 9
 ## 면접 포인트
 
 - **고가용성은 장애를 없애는 설계가 아니라, 장애가 나도 서비스가 계속 동작하게 만드는 설계입니다.**
+- **99.9%는 월 약 43분, 99.99%는 월 약 4분이라는 숫자로 자동 전환이 필요한 이유를 설명하고, 직렬 의존성은 가용성을 곱으로 깎는다는 점을 말할 수 있어야 합니다.**
 - **SPOF 제거가 첫 단계이고, 그 다음이 장애 감지와 자동 전환입니다.**
 - **Active-Active와 Active-Passive는 일관성, 비용, 운영 난이도 관점에서 비교해야 합니다.**
 - **멀티 AZ는 상대적으로 기본값에 가깝고, 멀티 리전은 분명한 목적이 있을 때 선택하는 편이 좋습니다.**
-- **백업, 복제, failover는 서로 다른 역할이므로 섞어서 설명하면 안 됩니다.**
+- **백업, 복제, failover는 서로 다른 역할이므로 각각 무엇을 지키는지 나눠 설명하는 편이 정확합니다.**
 
 ---
 
@@ -217,4 +251,5 @@ nav_order: 9
 
 [^gcp-reliability]: [Google Cloud Architecture Center, "Building blocks of reliability in Google Cloud"](https://docs.cloud.google.com/architecture/infra-reliability-guide/building-blocks)
 [^gcp-regions]: [Google Cloud Docs, "Geography and regions"](https://cloud.google.com/compute/docs/regions-zones/zone-virtualization)
-[^aws-reliability]: [AWS Prescriptive Guidance, "Reliability pillar"](https://docs.aws.amazon.com/prescriptive-guidance/latest/appstream-well-architected-framework/reliability.html)
+[^sre-availability]: [Google SRE Book, "Availability Table"](https://sre.google/sre-book/availability-table/)
+[^aws-availability]: [AWS Well-Architected Framework, Reliability Pillar, "Availability"](https://docs.aws.amazon.com/wellarchitected/latest/reliability-pillar/availability.html)

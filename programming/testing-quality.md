@@ -34,6 +34,8 @@ nav_order: 7
 
 즉, 테스트는 품질을 측정하는 도구이면서 동시에 **품질 좋은 구조를 유도하는 장치**이기도 합니다.
 
+버그를 재현해 회귀 테스트로 남기는 흐름은 [에러 처리와 디버깅 (Error Handling and Debugging)](error-handling-and-debugging.md), 테스트를 배포 파이프라인에 넣는 방법은 [배포 전략과 CI/CD (Deployment Strategies and CI/CD)](../cloud/ci-cd-and-deployment.md)와 이어집니다.
+
 ---
 
 ## 단위 테스트, 통합 테스트, 계약 테스트
@@ -62,6 +64,8 @@ nav_order: 7
 - **장점:** 실환경에 가까운 결함을 잡을 수 있습니다
 - **주의점:** 속도가 느리고, 테스트 데이터와 환경 격리가 중요합니다
 
+"통합 테스트에 H2나 SQLite 같은 인메모리 DB를 써도 되나요?"라는 꼬리질문이 자주 나옵니다. 빠르지만 SQL 방언, 락 동작, 제약 조건 처리가 운영 DB와 달라 정작 잡고 싶은 버그를 놓칠 수 있습니다. 그래서 요즘은 Testcontainers처럼 테스트마다 실제 DB 컨테이너를 띄우는 방식을 많이 씁니다.[^testcontainers] 테스트끼리 데이터가 섞이지 않도록 테스트마다 트랜잭션을 롤백하거나, 고유한 데이터를 만들어 쓰는 격리 전략도 함께 정합니다.
+
 ### 계약 테스트
 
 계약 테스트는 서비스 간 인터페이스가 약속한 형태를 유지하는지 검증합니다.
@@ -70,14 +74,16 @@ nav_order: 7
 - **장점:** 프론트엔드-백엔드, 서비스 A-B 간의 호환성 문제를 줄일 수 있습니다
 - **주의점:** 계약 문서와 실제 구현이 같이 관리되지 않으면 금방 낡습니다
 
-좋은 답변은 세 종류를 단순 정의로 끊지 않고,  
-**빠른 피드백은 단위 테스트에서 얻고, 실제 연동 위험은 통합/계약 테스트로 보완한다**는 흐름으로 설명하는 답변입니다.
+이 문제를 줄이는 방식이 **소비자 주도 계약 테스트(Consumer-Driven Contract Test)** 입니다. 소비자 쪽 테스트가 "나는 이런 요청을 보내고 이런 응답을 기대한다"는 계약 파일을 만들고, 제공자 쪽 CI가 그 계약을 실제 구현에 대고 검증합니다. Pact가 대표 도구입니다.[^pact] 제공자가 소비자를 깨는 변경을 배포 전에 알 수 있다는 것이 장점이고, 소비자가 많으면 계약 관리 비용이 늘어난다는 것이 단점입니다.
+
+세 종류를 단순 정의로 끊지 말고,  
+**빠른 피드백은 단위 테스트에서 얻고, 실제 연동 위험은 통합/계약 테스트로 보완한다**는 흐름으로 설명합니다.
 
 ---
 
 ## 테스트 더블과 목 객체
 
-테스트 더블(Test Double)은 실제 의존성을 대신하는 대체물입니다.
+테스트 더블(Test Double)은 실제 의존성을 대신하는 대체물입니다.[^fowler-test-double]
 
 종류를 너무 세세하게 외우기보다, 왜 쓰는지와 언제 과한지 설명하는 편이 좋습니다.
 
@@ -123,13 +129,19 @@ nav_order: 7
 - **핵심 경로 커버:** 중요한 비즈니스 흐름을 정말 보호하고 있는가
 - **장애 후 보강:** 실제 장애 원인이 테스트에 반영되는가
 
+플레이크 테스트(Flaky Test)는 원인으로 나눠 설명합니다.
+
+- **원인:** 현재 시간 의존, 테스트 실행 순서 의존, 테스트 간 공유 상태, `sleep`으로 비동기 완료를 기다리는 코드
+- **대응:** 가짜 시계 주입, 테스트별 데이터 격리, 고정 대기 대신 조건 대기. 자동 재시도로 덮으면 실제 경쟁 조건까지 숨기므로, 격리해 두고 원인을 고치는 것을 원칙으로 합니다
+
 코드 커버리지(Coverage)는 참고 신호가 될 수 있지만, 품질 자체를 보장하지는 않습니다.
 
 - **의미 있는 점:** 전혀 검증되지 않는 큰 공백을 찾는 데는 유용함
 - **한계:** 분기와 예외 케이스를 제대로 검증하지 않아도 숫자는 높게 나올 수 있음
+- **보완:** 뮤테이션 테스트(Mutation Testing)는 코드를 일부러 조금씩 바꿨을 때 테스트가 실패하는지 확인해, assert가 실제로 동작을 검증하는지 측정합니다
 
 면접에서는 "커버리지를 몇 퍼센트로 맞춘다"보다  
-**핵심 경로, 자주 깨지는 경계, 장애 재발 방지 케이스를 우선 보호한다**는 식으로 설명하는 편이 좋습니다.
+**핵심 경로, 자주 깨지는 경계, 장애 재발 방지 케이스를 우선 보호한다**는 식으로 설명합니다.
 
 ---
 
@@ -158,17 +170,19 @@ nav_order: 7
 
 ## 테스트 비용과 트레이드오프
 
-테스트는 많을수록 무조건 좋은 것이 아니라, 비용 구조를 같이 봐야 합니다.
+테스트는 많을수록 무조건 좋은 것이 아니라, 비용 구조를 같이 봐야 합니다. 이 비용 구조를 그림으로 표현한 것이 **테스트 피라미드(Test Pyramid)** 입니다. 아래층의 빠르고 싼 단위 테스트를 가장 많이, 위로 갈수록 느리고 비싼 통합 테스트와 E2E 테스트를 적게 둡니다.[^fowler-pyramid]
 
 - **단위 테스트:** 빠르고 싸지만 실제 연동 결함은 놓칠 수 있음
 - **통합 테스트:** 더 현실적이지만 느리고 유지 비용이 큼
-- **E2E 테스트:** 가장 사용자 흐름에 가깝지만 가장 느리고 깨지기 쉬움
+- **E2E 테스트:** 가장 사용자 흐름에 가깝지만 가장 느리고 깨지기 쉬움[^google-e2e]
 
 좋은 테스트 전략은 보통 다음 균형을 지향합니다.
 
 - **빠른 피드백:** 대부분의 로직은 단위 테스트로 보호
 - **핵심 연동 검증:** DB, 메시지, 외부 API는 통합 테스트로 보완
 - **최소한의 핵심 시나리오:** E2E는 소수만 유지
+
+반대 관점으로 **테스팅 트로피(Testing Trophy)** 도 자주 비교됩니다. 단위 테스트보다 통합 테스트 비중을 가장 크게 두자는 모델로, 실제 연동이 많은 서비스에서 "Mock만 많은 단위 테스트는 자신감을 주지 못한다"는 문제의식에서 나왔습니다. 어느 쪽이 정답이라기보다 **우리 서비스의 위험이 로직에 있는지, 연동에 있는지**에 따라 비중을 정한다고 답합니다.
 
 이때 흔한 실수는 다음과 같습니다.
 
@@ -177,16 +191,17 @@ nav_order: 7
 - **Mock에 과도하게 의존하는 경우:** 내부 구현 바꾸면 테스트가 같이 깨짐
 
 면접에서는 "테스트를 많이 작성합니다"보다  
-**빠른 테스트와 실제 연동 검증을 어떻게 분리하는지**를 말할 수 있어야 답변이 단단해집니다.
+**빠른 테스트와 실제 연동 검증을 어떻게 분리하는지**를 말합니다.
 
 ---
 
 ## 코드 예시
 
-아래 예시는 저장소를 `Fake`로 대체해 서비스 로직을 단위 테스트하는 간단한 패턴입니다.
+아래 예시는 서비스가 저장소 인터페이스(`Protocol`)에만 의존하게 하고, 테스트에서는 그 인터페이스를 만족하는 `Fake`를 주입하는 패턴입니다.
 
 ```python
 from dataclasses import dataclass
+from typing import Protocol
 
 
 @dataclass
@@ -195,16 +210,12 @@ class Order:
     amount: int
 
 
-class FakeOrderRepository:
-    def __init__(self) -> None:
-        self.saved = []
-
-    def save(self, order: Order) -> None:
-        self.saved.append(order)
+class OrderRepository(Protocol):
+    def save(self, order: Order) -> None: ...
 
 
 class OrderService:
-    def __init__(self, order_repository: FakeOrderRepository) -> None:
+    def __init__(self, order_repository: OrderRepository) -> None:
         self.order_repository = order_repository
 
     def create_order(self, user_id: int, amount: int) -> Order:
@@ -214,6 +225,15 @@ class OrderService:
         order = Order(user_id=user_id, amount=amount)
         self.order_repository.save(order)
         return order
+
+
+# 여기부터는 테스트 코드: 운영 코드는 Fake를 모른다
+class FakeOrderRepository:
+    def __init__(self) -> None:
+        self.saved: list[Order] = []
+
+    def save(self, order: Order) -> None:
+        self.saved.append(order)
 
 
 def test_create_order_saves_valid_order():
@@ -228,6 +248,7 @@ def test_create_order_saves_valid_order():
 
 이 예시에서 중요한 포인트는 다음과 같습니다.
 
+- `OrderService`는 `OrderRepository` 인터페이스에만 의존하므로, 운영에서는 DB 구현체를, 테스트에서는 Fake를 넣을 수 있습니다(의존성 역전).
 - 실제 DB 없이도 핵심 비즈니스 규칙을 빠르게 검증할 수 있습니다.
 - 저장 여부를 확인하려고 무거운 통합 환경을 띄우지 않아도 됩니다.
 - 다만 실제 SQL, 트랜잭션, 제약 조건은 별도의 통합 테스트가 필요합니다.
@@ -238,13 +259,16 @@ def test_create_order_saves_valid_order():
 
 - **단위 테스트, 통합 테스트, 계약 테스트는 경쟁 관계가 아니라 서로 다른 위험을 나눠서 검증하는 관계입니다.**
 - **테스트 더블은 속도를 높여 주지만, 실제 연동 문제를 모두 대체하지는 못합니다.**
-- **회귀 테스트는 실제 장애나 버그를 다시 못 일으키게 고정하는 장치로 설명하는 편이 좋습니다.**
+- **회귀 테스트는 실제 장애나 버그가 다시 일어나지 못하게 고정하는 장치입니다.**
 - **커버리지는 보조 지표일 뿐이고, 핵심 경로 보호와 장애 재발 방지가 더 중요한 품질 신호입니다.**
-- **좋은 답변은 무엇을 어떤 층에서 왜 검증하는지, 그리고 그 비용이 얼마인지 함께 설명합니다.**
+- **테스트 피라미드처럼 무엇을 어떤 층에서 왜 검증하는지, 그 비용이 얼마인지 함께 설명하고, 통합 테스트는 가능하면 실제 DB 컨테이너로 운영 환경과의 차이를 줄입니다.**
 
 ---
 
 ## 참고 자료
 
-- [Martin Fowler, Test Double](https://martinfowler.com/bliki/TestDouble.html)
-- [Google Testing Blog, Just Say No to More End-to-End Tests](https://testing.googleblog.com/2015/04/just-say-no-to-more-end-to-end-tests.html)
+[^fowler-test-double]: [Martin Fowler, "TestDouble"](https://martinfowler.com/bliki/TestDouble.html)
+[^fowler-pyramid]: [Martin Fowler (Ham Vocke), "The Practical Test Pyramid"](https://martinfowler.com/articles/practical-test-pyramid.html)
+[^google-e2e]: [Google Testing Blog, "Just Say No to More End-to-End Tests"](https://testing.googleblog.com/2015/04/just-say-no-to-more-end-to-end-tests.html)
+[^testcontainers]: [Testcontainers](https://testcontainers.com/)
+[^pact]: [Pact Documentation, "Introduction"](https://docs.pact.io/)

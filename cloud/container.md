@@ -23,7 +23,7 @@ nav_order: 2
 
 ## 컨테이너란
 
-**컨테이너(Container)** 는 애플리케이션과 실행에 필요한 파일, 라이브러리, 설정을 하나의 격리된 실행 단위로 묶어 배포하는 방식입니다. Docker 문서 표현을 빌리면, 컨테이너는 애플리케이션 컴포넌트를 위한 **isolated process** 에 가깝습니다.[^docker-what-is-container]
+**컨테이너(Container)** 는 애플리케이션과 실행에 필요한 파일, 라이브러리, 설정을 하나의 격리된 실행 단위로 묶어 배포하는 방식입니다. Docker 문서 표현을 빌리면, 컨테이너는 애플리케이션 컴포넌트를 위한 **격리된 프로세스(Isolated Process)** 에 가깝습니다.[^docker-what-is-container]
 
 중요한 점은 컨테이너가 "작은 VM"이 아니라는 것입니다.
 
@@ -50,6 +50,12 @@ nav_order: 2
 3. containerd 같은 런타임이 이미지를 받아 실행
 4. Kubernetes가 여러 컨테이너를 스케줄링하고 관리
 
+"Docker와 containerd, runc는 무슨 관계인가요?"라는 꼬리질문에는 계층으로 답하면 됩니다.
+
+- **containerd, CRI-O (고수준 런타임):** 이미지 pull, 스냅샷, 컨테이너 생명주기를 관리합니다.
+- **runc (저수준 런타임):** OCI 런타임 스펙에 따라 namespaces와 cgroups를 설정하고 실제 프로세스를 띄웁니다.
+- **Kubernetes:** kubelet이 CRI(Container Runtime Interface)로 containerd나 CRI-O를 호출합니다. Docker Engine 전용 연결 계층(dockershim)은 Kubernetes 1.24에서 제거되었지만, Docker로 빌드한 이미지는 OCI 이미지라서 그대로 실행됩니다.[^k8s-dockershim]
+
 ---
 
 ## 컨테이너가 동작하는 핵심 기술
@@ -57,11 +63,13 @@ nav_order: 2
 컨테이너는 주로 리눅스 커널 기능 위에 올라갑니다.
 
 - **Namespaces:** 프로세스, 네트워크, 마운트 같은 자원을 서로 격리합니다.[^linux-namespaces]
-- **cgroups:** CPU, 메모리 같은 자원 사용량을 제한하고 제어합니다.[^linux-cgroups]
-- **이미지 레이어:** 여러 레이어를 조합해 이미지 빌드와 배포를 효율화합니다.[^docker-what-is-docker]
+- **cgroups:** CPU, 메모리 같은 자원 사용량을 제한하고 제어합니다. 현재 주요 리눅스 배포판은 단일 계층 구조인 cgroup v2를 기본으로 쓰고, Kubernetes도 cgroup v1 지원을 deprecated 처리했습니다.[^linux-cgroups][^k8s-cgroups]
+- **이미지 레이어:** Dockerfile 명령마다 읽기 전용 레이어가 쌓이고, 실행 시 맨 위에 쓰기 가능한 레이어가 붙습니다(overlayfs 기반 copy-on-write). 바뀌지 않은 레이어는 빌드 캐시와 레지스트리 전송에서 재사용됩니다.[^docker-what-is-docker]
 - **OCI 표준:** 이미지, 런타임, 배포 규격을 공통 인터페이스로 정리합니다.[^oci-runtime][^oci-home]
 
 즉, 컨테이너는 하나의 마법 같은 기술이 아니라, **커널 격리 + 자원 제어 + 표준화된 이미지/런타임 규격**의 조합입니다.
+
+레이어 구조를 알면 빌드 최적화 질문에도 답할 수 있습니다. 자주 바뀌지 않는 의존성 설치를 앞에, 소스 복사를 뒤에 두면 캐시 적중률이 올라가고, multi-stage build로 빌드 도구를 최종 이미지에서 빼면 이미지 크기와 공격 면이 함께 줄어듭니다.
 
 ---
 
@@ -97,10 +105,21 @@ nav_order: 2
 - **VM 수준 격리는 아님:** 커널을 공유하므로 보안 경계가 완전히 같지 않습니다.
 - **운영체제 의존성:** 일반적으로 같은 계열 커널 환경을 전제로 합니다.
 - **상태 저장 워크로드 난이도:** 데이터 영속성과 볼륨 전략을 함께 설계해야 합니다.
-- **이미지 보안:** 불필요하게 큰 이미지, 취약한 베이스 이미지, 루트 권한 실행은 위험합니다.
+- **이미지 보안:** 최소 베이스 이미지를 쓰고, 비루트 사용자로 실행하고, 이미지 스캔과 digest 고정(`image@sha256:...`)으로 무엇이 배포되는지 확정합니다.
+- **시그널 처리:** 컨테이너 안의 메인 프로세스는 PID 1이라 셸 스크립트로 감싸면 SIGTERM이 애플리케이션까지 전달되지 않을 수 있습니다. `exec` 형식으로 실행하거나 경량 init을 두어야 graceful shutdown이 동작합니다.
 - **운영 복잡도:** 컨테이너 하나는 단순해도 수십, 수백 개가 되면 네트워크, 서비스 디스커버리, 배포, 관측성이 어려워집니다.
 
-면접에서는 "컨테이너는 가볍다"에서 끝내지 말고, **보안 경계와 상태 관리의 한계**까지 같이 말하는 편이 좋습니다.
+"커널을 공유해서 격리가 약하다면, 멀티테넌트 환경에서는 어떻게 하나요?"라는 꼬리질문에는 격리를 단계적으로 강화하는 방법으로 답합니다.
+
+| **수단** | **무엇을 줄이는가** | **비용** |
+| --- | --- | --- |
+| 비루트 실행, user namespace(rootless) | 컨테이너 탈출 시 호스트 권한 | 일부 이미지와 볼륨 권한 조정 필요 |
+| seccomp, AppArmor/SELinux, capabilities 제거 | 커널에 호출할 수 있는 시스템 콜과 권한 범위 | 프로파일 관리 부담 |
+| 샌드박스 런타임 (gVisor, Kata Containers, Firecracker microVM) | 호스트 커널 직접 노출 | 시작 속도와 성능 오버헤드 |
+
+신뢰할 수 없는 코드를 실행하는 환경이라면 샌드박스 런타임이나 VM 경계까지 검토하고, 자사 서비스끼리라면 앞의 두 단계로 충분한 경우가 많습니다.
+
+면접에서는 "컨테이너는 가볍다"에서 끝내지 말고, **보안 경계와 상태 관리의 한계**까지 같이 말하면 답변의 균형이 맞습니다.
 
 ---
 
@@ -129,5 +148,7 @@ nav_order: 2
 [^docker-what-is-docker]: [Docker Docs, "What is Docker?"](https://docs.docker.com/engine/docker-overview/)
 [^oci-home]: [Open Container Initiative](https://opencontainers.org/)
 [^oci-runtime]: [OCI Runtime Specification](https://specs.opencontainers.org/runtime-spec/)
-[^linux-namespaces]: [Linux Kernel Docs, "Namespaces"](https://docs.kernel.org/5.15/admin-guide/namespaces/index.html)
-[^linux-cgroups]: [Linux Kernel Docs, "Control Groups"](https://www.kernel.org/doc/html/latest/admin-guide/cgroup-v1/cgroups.html)
+[^linux-namespaces]: [Linux Kernel Docs, "Namespaces"](https://docs.kernel.org/admin-guide/namespaces/index.html)
+[^linux-cgroups]: [Linux Kernel Docs, "Control Group v2"](https://docs.kernel.org/admin-guide/cgroup-v2.html)
+[^k8s-cgroups]: [Kubernetes Docs, "About cgroup v2"](https://kubernetes.io/docs/concepts/architecture/cgroups/)
+[^k8s-dockershim]: [Kubernetes Docs, "Migrating from dockershim"](https://kubernetes.io/docs/tasks/administer-cluster/migrating-from-dockershim/)

@@ -12,10 +12,10 @@ nav_order: 11
 - [API Gateway와 Edge 패턴을 왜 묻는가](#api-gateway와-edge-패턴을-왜-묻는가)
 - [API Gateway란](#api-gateway란)
 - [API Gateway가 주로 맡는 역할](#api-gateway가-주로-맡는-역할)
-- [인증, 인가, 라우팅 감각](#인증-인가-라우팅-감각)
+- [인증, 인가, 라우팅의 경계](#인증-인가-라우팅의-경계)
 - [Rate Limit과 보호 계층](#rate-limit과-보호-계층)
 - [Aggregation과 BFF](#aggregation과-bff)
-- [CDN, Reverse Proxy, Load Balancer와의 차이](#cdn-reverse-proxy-load-balancer와의-차이)
+- [CDN, Reverse Proxy, Load Balancer, 서비스 메시와의 차이](#cdn-reverse-proxy-load-balancer-서비스-메시와의-차이)
 - [Edge에서 처리하면 좋은 것과 아닌 것](#edge에서-처리하면-좋은-것과-아닌-것)
 - [실무에서 자주 나는 실수](#실무에서-자주-나는-실수)
 - [트레이드오프](#트레이드오프)
@@ -39,10 +39,12 @@ nav_order: 11
 즉, 이 문서의 핵심은  
 **Edge 계층을 단순 진입점이 아니라 정책과 보호 계층으로 설명할 수 있는가**입니다.
 
+이 문서는 **게이트웨이를 실제로 어디에 두고 어떤 정책을 집행할지**라는 구현·운영 관점에 집중합니다.  
 API 설계 관점은 [API 설계 (API Design)](../system-design/api-design.md),  
 레이트 리밋의 기준 단위와 알고리즘은 [레이트 리미팅 (Rate Limiting)](../system-design/rate-limiting.md),  
+L4/L7 분산 알고리즘과 설계 판단은 [로드 밸런싱 (Load Balancing)](../system-design/load-balancing.md),  
 네트워크 경계 관점은 [네트워크 설계 (Network Design)](network-design.md),  
-마이크로서비스 경계 관점은 [마이크로서비스 아키텍처 (MSA)](microservices.md) 와 같이 보면 좋습니다.
+마이크로서비스 운영 관점은 [마이크로서비스 운영 (Microservices in Practice)](microservices.md) 와 같이 보면 좋습니다.
 
 ---
 
@@ -58,8 +60,8 @@ API Gateway는 클라이언트와 내부 서비스 사이의 공통 진입 계�
 - 요청/응답 변환
 - 공통 로깅과 메트릭
 
-좋은 답변은 "모든 요청을 받는 프록시"보다  
-**여러 서비스 앞단의 공통 정책을 모으는 계층**이라고 설명하는 편이 낫습니다.
+"모든 요청을 받는 프록시"라고만 하면 리버스 프록시와 구분이 안 됩니다.  
+**여러 서비스 앞단의 공통 정책을 모으는 계층**이라고 설명합니다.
 
 ---
 
@@ -80,7 +82,7 @@ API Gateway는 클라이언트와 내부 서비스 사이의 공통 진입 계�
 
 ---
 
-## 인증, 인가, 라우팅 감각
+## 인증, 인가, 라우팅의 경계
 
 게이트웨이 문맥에서 자주 헷갈리는 것은 인증과 인가를 어디까지 앞단에서 할지입니다.
 
@@ -93,6 +95,8 @@ API Gateway는 클라이언트와 내부 서비스 사이의 공통 진입 계�
 - 만료 여부
 - issuer / audience 확인
 
+다만 JWT를 게이트웨이에서 서명만으로 검증하면 **이미 발급된 토큰의 폐기(revocation)를 즉시 반영하지 못합니다.** 그래서 access token 만료를 짧게 두거나, 민감한 경로는 인가 서버에 토큰 상태를 조회(introspection)하는 방식을 섞습니다. "로그아웃한 사용자의 토큰은 어떻게 막나요?"라는 꼬리질문에 이 트레이드오프로 답하면 됩니다. 토큰 설계 자체는 [인증과 인가](../system-design/authentication-and-authorization.md) 문서에서 다룹니다.
+
 ### 인가
 
 세밀한 인가는 뒤쪽 서비스에 남는 경우가 많습니다.
@@ -102,8 +106,7 @@ API Gateway는 클라이언트와 내부 서비스 사이의 공통 진입 계�
 - "이 사용자가 로그인했는가"는 게이트웨이에서 확인 가능
 - "이 사용자가 이 주문을 수정할 수 있는가"는 도메인 서비스가 더 잘 앎
 
-즉, 좋은 답변은  
-**게이트웨이는 신원 확인과 공통 정책, 서비스는 자원별 권한 판단**이라고 나누는 편이 좋습니다.
+정리하면 **게이트웨이는 신원 확인과 공통 정책, 서비스는 자원별 권한 판단**으로 나눕니다.
 
 ### 라우팅
 
@@ -128,14 +131,15 @@ API Gateway는 클라이언트와 내부 서비스 사이의 공통 진입 계�
 - IP별 burst 제한
 - API key별 quota와 봇성 트래픽 차단
 
-좋은 답변은 "`429`를 반환합니다"에서 멈추지 않습니다.
+면접에서는 "`429`를 반환합니다" 다음 단계까지 말해야 합니다.
 
 - 기준 단위는 무엇인가
 - 초당 제한과 분당 제한을 같이 둘 것인가
 - 초과 시 바로 거절할지, queueing할지
 - WAF와 어떤 식으로 역할을 나눌지
+- 게이트웨이 인스턴스가 여러 대일 때 카운터를 어디에 둘지
 
-까지 설명하면 더 실무적입니다.
+마지막 항목은 운영에서 자주 놓칩니다. 인스턴스별 로컬 카운터는 빠르지만 인스턴스 수만큼 한도가 느슨해지고, Redis 같은 중앙 카운터는 정확하지만 요청마다 왕복 지연과 장애 지점이 하나 더 생깁니다.
 
 여기서는 **입구 계층에서 어떻게 집행할지**에 집중하고, 알고리즘 선택과 분산 카운터 설계는 [레이트 리미팅 (Rate Limiting)](../system-design/rate-limiting.md) 문서로 넘기는 편이 좋습니다.
 
@@ -162,12 +166,11 @@ API Gateway는 클라이언트와 내부 서비스 사이의 공통 진입 계�
 - 병목이 한 곳에 몰림
 - 장애 전파 범위가 넓어짐
 
-즉, 좋은 답변은  
-**Edge에서 조합은 하되, 핵심 도메인 규칙까지 끌어오진 않는다**는 선을 갖는 편이 좋습니다.
+그래서 **Edge에서 조합은 하되, 핵심 도메인 규칙까지 끌어오진 않는다**는 선을 긋습니다.
 
 ---
 
-## CDN, Reverse Proxy, Load Balancer와의 차이
+## CDN, Reverse Proxy, Load Balancer, 서비스 메시와의 차이
 
 | **구성 요소** | **주 역할** | **잘 맞는 경우** |
 | --- | --- | --- |
@@ -175,6 +178,7 @@ API Gateway는 클라이언트와 내부 서비스 사이의 공통 진입 계�
 | API Gateway | 공통 정책, 인증 연계, 라우팅, 보호 | 여러 API 앞단 제어 |
 | Reverse Proxy | 요청 중계, 기본 라우팅, TLS 종료 | 단순 프록시, 내부 진입점 |
 | Load Balancer | 여러 대상에 트래픽 분산 | 인스턴스 / 파드 분산 |
+| 서비스 메시 | 서비스 간 통신 정책, mTLS, 재시도, 관측성 | 내부 서비스끼리의 호출 제어 |
 
 핵심은 "겹치는 기능이 있다"와 "같은 역할이다"를 구분하는 것입니다.
 
@@ -184,8 +188,20 @@ API Gateway는 클라이언트와 내부 서비스 사이의 공통 진입 계�
 - API Gateway도 라우팅을 하지만, 주 역할은 정책과 보호 계층
 - Load Balancer도 앞단에 있지만, 서비스 공통 정책의 중심은 아님
 
-좋은 답변은  
 **CDN은 캐시와 분산, Gateway는 정책과 보호, LB는 분산**으로 구분하면 충분합니다.
+
+### API Gateway와 서비스 메시
+
+"API Gateway랑 서비스 메시는 뭐가 다르죠?"가 이 주제의 단골 꼬리질문입니다. 핵심은 **트래픽 방향**입니다.
+
+- **API Gateway:** 외부 클라이언트에서 내부로 들어오는 **north-south** 트래픽의 입구입니다. 외부 사용자 인증, API key, quota, 요청 변환처럼 "밖에서 온 요청"에 대한 정책을 둡니다.
+- **서비스 메시:** 내부 서비스끼리 오가는 **east-west** 트래픽을 다룹니다. 서비스 간 mTLS, 재시도, 트래픽 분할처럼 "안에서 오가는 호출"의 정책을 둡니다.
+
+둘은 경쟁 관계가 아니라 함께 쓰는 경우가 많습니다. 메시 구현이 별도의 ingress gateway를 제공해 경계가 겹쳐 보이기도 하지만, 외부 API 계약과 소비자 관리가 필요하면 API Gateway, 내부 호출 신뢰와 제어가 필요하면 서비스 메시로 나눠 설명합니다. 메시 쪽 상세는 [서비스 메시 (Service Mesh)](service-mesh.md) 문서에서 다룹니다.
+
+### Kubernetes에서의 게이트웨이 설정
+
+Kubernetes에서는 오랫동안 Ingress로 외부 진입을 설정했지만, Ingress API는 더 이상 기능이 추가되지 않는 frozen 상태이고 Kubernetes 프로젝트는 Gateway API 사용을 권장합니다.[^k8s-ingress] Gateway API는 인프라 운영자가 관리하는 Gateway와 서비스 팀이 관리하는 Route를 분리해, 진입점 소유권과 라우팅 규칙 소유권을 나눌 수 있다는 점이 운영상 장점입니다.[^gateway-api]
 
 ---
 
@@ -231,22 +247,24 @@ API Gateway는 클라이언트와 내부 서비스 사이의 공통 진입 계�
 | BFF 분리 | 클라이언트별 응답 최적화가 쉬움 | 서비스 수와 운영 복잡도가 증가 |
 | CDN 적극 활용 | 원본 부하와 지연을 줄이기 좋음 | 캐시 무효화와 역할 경계 관리가 필요 |
 
-좋은 답변은 "게이트웨이를 둡니다"보다  
-**무엇을 공통 계층으로 끌어올리고, 무엇은 서비스에 남길지 선을 긋는다**는 식이 더 좋습니다.
+결국 게이트웨이 설계는 **무엇을 공통 계층으로 끌어올리고, 무엇은 서비스에 남길지 선을 긋는 일**입니다.
 
 ---
 
 ## 면접 포인트
 
-- API Gateway는 단순 프록시가 아니라 공통 정책과 보호 계층으로 설명하는 편이 좋다.
-- 인증은 앞단에서 일부 처리할 수 있지만, 세밀한 인가는 도메인 서비스가 더 잘 안다.
-- 레이트 리밋은 기준 단위와 초과 시 동작까지 같이 말해야 실무 답변이 된다.
-- CDN, API Gateway, Load Balancer는 기능이 일부 겹쳐도 중심 역할이 다르다.
-- Edge 계층에 너무 많은 비즈니스 로직을 넣으면 중앙 병목과 복잡도가 커진다.
+- **API Gateway는 단순 프록시가 아니라 공통 정책과 보호 계층으로 설명합니다.**
+- **인증은 앞단에서 일부 처리할 수 있지만, 세밀한 인가는 도메인 서비스가 더 잘 압니다.**
+- **레이트 리밋은 기준 단위, 초과 시 동작, 분산 카운터 위치까지 같이 말해야 실무 답변이 됩니다.**
+- **API Gateway는 north-south, 서비스 메시는 east-west 트래픽을 다룹니다.**
+- **CDN, API Gateway, Load Balancer는 기능이 일부 겹쳐도 중심 역할이 다릅니다.**
+- **Edge 계층에 너무 많은 비즈니스 로직을 넣으면 중앙 병목과 복잡도가 커집니다.**
 
 ---
 
 ## 참고 자료
 
-[^aws-apigw]: [AWS Documentation, What is Amazon API Gateway?](https://docs.aws.amazon.com/apigateway/latest/developerguide/welcome.html)
-[^cloudflare-cdn]: [Cloudflare Learning Center, What is a CDN?](https://www.cloudflare.com/learning/cdn/what-is-a-cdn/)
+[^aws-apigw]: [AWS Documentation, "What is Amazon API Gateway?"](https://docs.aws.amazon.com/apigateway/latest/developerguide/welcome.html)
+[^cloudflare-cdn]: [Cloudflare Learning Center, "What is a CDN?"](https://www.cloudflare.com/learning/cdn/what-is-a-cdn/)
+[^k8s-ingress]: [Kubernetes Docs, "Ingress"](https://kubernetes.io/docs/concepts/services-networking/ingress/)
+[^gateway-api]: [Kubernetes Gateway API Docs, "Introduction"](https://gateway-api.sigs.k8s.io/docs/introduction/)

@@ -12,6 +12,7 @@ nav_order: 8
 - [로드 밸런싱이란](#로드-밸런싱이란)
 - [왜 로드 밸런싱이 필요한가](#왜-로드-밸런싱이-필요한가)
 - [L4와 L7 로드 밸런싱](#l4와-l7-로드-밸런싱)
+  - [장기 연결에서는 L4 분산이 치우친다](#장기-연결에서는-l4-분산이-치우친다)
 - [대표 로드 밸런싱 알고리즘](#대표-로드-밸런싱-알고리즘)
 - [헬스 체크와 장애 우회](#헬스-체크와-장애-우회)
 - [세션 관리와 고정 세션](#세션-관리와-고정-세션)
@@ -35,6 +36,9 @@ nav_order: 8
 
 로드 밸런서는 단순히 요청을 나눠주는 장비가 아니라,  
 **트래픽 입구에서 성능과 장애 대응을 조정하는 제어 지점**입니다.
+
+이 문서는 **시스템 설계 관점에서 어떤 계층과 알고리즘으로 분산할지, 그 대가가 무엇인지**를 설명합니다.  
+내부/외부 LB 배치와 서브넷 구성은 [네트워크 설계 (Network Design)](../cloud/network-design.md), 인증·레이트 리밋 같은 입구 정책과 Gateway 운영은 [API Gateway와 Edge 패턴 (API Gateway and Edge Patterns)](../cloud/api-gateway-and-edge-patterns.md) 문서가 더 직접적입니다.
 
 ---
 
@@ -82,6 +86,17 @@ nav_order: 8
 
 이런 분기는 보통 L7에서 처리합니다.
 
+### 장기 연결에서는 L4 분산이 치우친다
+
+gRPC처럼 HTTP/2 연결 하나에 여러 요청을 다중화하는 프로토콜에서는 L4 분산의 한계가 드러납니다. L4 로드 밸런서는 **연결 단위**로만 백엔드를 고르므로, 클라이언트가 연결 하나를 오래 유지하면 그 클라이언트의 모든 요청이 한 백엔드로만 갑니다. 새로 추가한 인스턴스는 새 연결이 생길 때까지 트래픽을 거의 받지 못합니다.
+
+그래서 서비스 간 gRPC 호출에서는 다음 중 하나를 고르는 경우가 많습니다.[^grpc-lb]
+
+- **L7 프록시 분산:** HTTP/2 스트림(요청) 단위로 여러 백엔드에 나눔. 대신 프록시 홉과 자원이 추가됨
+- **클라이언트 측 분산 (Client-side Load Balancing):** 클라이언트가 백엔드 목록을 받아 직접 요청을 나눔. 홉은 없지만 클라이언트 라이브러리와 서비스 디스커버리가 복잡해짐
+
+서비스 메시는 클라이언트 옆에 붙은 사이드카 프록시가 요청 단위 L7 분산을 대신 맡는 구조로 두 방식의 장점을 섞은 형태입니다.
+
 ---
 
 ## 대표 로드 밸런싱 알고리즘
@@ -93,7 +108,7 @@ nav_order: 8
 | Round Robin | 순서대로 분배 | 단순하고 이해하기 쉬움 | 서버 성능 차이를 반영하기 어려움 |
 | Weighted Round Robin | 가중치를 두고 분배 | 성능이 다른 서버를 반영 가능 | 가중치 관리 필요 |
 | Least Connections | 연결 수가 적은 서버 우선 | 장기 연결이 많은 서비스에 유리 | 연결 수만으로 실제 부하를 완전히 설명하진 못함 |
-| Hash 기반 | IP, 쿠키, 키 기준 고정 라우팅 | 세션 일관성 확보 가능 | 편향된 키 분포에 취약 |
+| Hash 기반 | IP, 쿠키, 키 기준 고정 라우팅 | 세션 일관성과 캐시 지역성 확보 가능 | 편향된 키 분포에 취약, 서버 추가·제거 시 키가 재매핑됨 |
 
 면접에서는 "무슨 알고리즘을 쓰나요?"보다  
 **왜 이 서비스에서 그 알고리즘이 맞는가**를 설명해야 답변이 강합니다.
@@ -102,7 +117,7 @@ nav_order: 8
 
 - 일반 웹 트래픽은 `Round Robin`으로 충분한 경우가 많음
 - WebSocket이나 장기 연결이 많으면 `Least Connections`가 더 자연스러울 수 있음
-- 캐시 지역성이나 세션 일관성이 필요하면 hash 기반 분산을 검토
+- 캐시 지역성이나 세션 일관성이 필요하면 hash 기반 분산을 검토. 단순 `hash % N`은 서버 수가 바뀔 때 대부분의 키가 다른 서버로 가므로, 재매핑을 줄이려면 [컨시스턴트 해싱](scalability.md#컨시스턴트-해싱-consistent-hashing)을 씀
 
 알고리즘은 만능이 아니라 **트래픽 특성과 상태 저장 방식에 맞춰 선택하는 도구**입니다.[^gcp-lb-policy]
 
@@ -132,6 +147,7 @@ nav_order: 8
 
 - **연결 드레이닝(Connection Draining):** 이미 처리 중인 요청을 갑자기 끊지 않기
 - **오토스케일과 연동:** 새 인스턴스가 준비되기 전에는 트래픽을 받지 않기
+- **슬로 스타트 (Slow Start):** 캐시나 JIT가 데워지지 않은 새 인스턴스에 트래픽을 한꺼번에 주지 않고 점진적으로 늘리기
 - **다중 리전 우회:** 리전 단위 장애 시 다른 리전으로 트래픽 전환[^route53-failover]
 
 ---
@@ -191,7 +207,7 @@ nav_order: 8
 ## 면접 포인트
 
 - **로드 밸런싱의 목적은 단순 분산이 아니라 확장성과 가용성 확보입니다.**
-- **L4와 L7은 속도 대 정교한 라우팅이라는 차이로 설명하면 좋습니다.**
+- **L4와 L7은 속도 대 정교한 라우팅이라는 차이로 설명하고, gRPC 같은 장기 연결에서는 L4가 연결 단위로만 분산해 치우친다는 점까지 말하면 좋습니다.**
 - **헬스 체크 없이 분산만 하는 구조는 장애 대응이 약합니다.**
 - **sticky session은 쉬운 해법이지만, 장기적으로는 무상태 구조와 외부 세션 저장소가 더 유리합니다.**
 - **로드 밸런서는 성능 장치이면서 장애 격리와 배포 유연성을 만드는 운영 장치이기도 합니다.**
@@ -200,6 +216,7 @@ nav_order: 8
 
 ## 참고 자료
 
+[^grpc-lb]: [gRPC Blog, "gRPC Load Balancing"](https://grpc.io/blog/grpc-load-balancing/)
 [^gcp-health-checks]: [Google Cloud Docs, "Use health checks"](https://docs.cloud.google.com/load-balancing/docs/health-checks)
 [^gcp-lb-policy]: [Google Cloud Docs, "Advanced load balancing optimizations"](https://cloud.google.com/load-balancing/docs/service-lb-policy)
 [^route53-failover]: [Amazon Route 53 Docs, "Creating Amazon Route 53 health checks"](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/dns-failover.html)

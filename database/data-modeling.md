@@ -85,7 +85,7 @@ RDBMS와 NoSQL 중 무엇을 고를지, 읽기 복제본과 샤딩 같은 저장
 
 - 보안상 분리해야 하는 경우
 - 접근 패턴이 다른 경우
-- 컬럼이 너무 커서 hot row를 피하고 싶은 경우
+- 큰 컬럼(TEXT, BLOB)을 분리해 자주 읽는 행을 작게 유지하고 버퍼 캐시 효율을 높이고 싶은 경우
 
 예를 들어 `users` 와 `user_private_profiles` 를 나누면  
 개인정보 접근을 더 엄격하게 통제할 수 있습니다.
@@ -139,11 +139,12 @@ PK는 행을 유일하게 식별하는 키입니다.
 
 ### FK (Foreign Key)
 
-FK는 테이블 간 참조 무결성을 강제하는 장치입니다.
+FK는 테이블 간 참조 무결성을 강제하는 장치입니다.[^postgres-constraints][^mysql-fk]
 
 - **장점:** 잘못된 참조를 DB 차원에서 막을 수 있음
 - **장점:** 스키마만 봐도 관계가 드러남
 - **주의점:** 대규모 쓰기 경로에서는 제약 비용과 삭제/업데이트 전략을 같이 봐야 함
+- **주의점:** MySQL InnoDB는 FK 컬럼에 인덱스를 자동으로 만들지만, PostgreSQL은 참조하는 쪽 컬럼에 인덱스를 만들지 않으므로 조인과 부모 삭제 성능을 위해 직접 만들어야 함
 
 면접에서는 FK를 무조건 걸거나 무조건 안 거는 식으로 말하면 약합니다.
 
@@ -152,7 +153,7 @@ FK는 테이블 간 참조 무결성을 강제하는 장치입니다.
 
 즉, 기준은 "DB가 강제해야 하는가"와 "그 비용을 감당할 가치가 있는가"입니다.
 
-관련 무결성과 락 영향은 [트랜잭션 처리 및 일관성](transaction.md) 문서와 같이 보면 좋습니다.
+관련 무결성과 락 영향은 [데이터베이스 트랜잭션과 일관성](transaction.md) 문서와 같이 보면 좋습니다.
 
 ---
 
@@ -163,7 +164,7 @@ PK를 잡을 때 자주 나오는 질문입니다.
 | **구분** | **Surrogate Key** | **Natural Key** |
 | --- | --- | --- |
 | 의미 | 비즈니스 의미가 없는 인공 식별자 | 업무적으로 의미 있는 값 |
-| 예시 | auto increment id, UUID | email, 주민번호, 국가코드 |
+| 예시 | auto increment id, UUID | email, 사업자등록번호, 국가코드 |
 | 장점 | 안정적이고 변경에 강함 | 중복 방지 의미가 분명함 |
 | 단점 | 비즈니스 의미가 없음 | 업무 규칙 변경에 약할 수 있음 |
 
@@ -174,6 +175,8 @@ PK를 잡을 때 자주 나오는 질문입니다.
 
 예를 들어 `users.id` 는 `BIGINT` 나 `UUID` 같은 surrogate key로 두고,  
 `email` 은 unique constraint를 따로 두는 방식입니다.
+
+UUID를 PK로 쓸 때는 버전을 구분해야 합니다. 랜덤 UUIDv4는 삽입 위치가 흩어져 B-Tree locality가 나쁘고, 시간 정렬 UUIDv7(RFC 9562)은 대체로 증가 순서로 생성돼 이 문제를 크게 줄입니다.[^rfc9562] PostgreSQL 18부터는 `uuidv7()`이 내장됐습니다.[^postgres-18-release] 엔진별로 왜 비용이 다른지는 [PostgreSQL / MySQL](postgresql-mysql.md) 문서에서 다룹니다.
 
 이렇게 하면 얻는 장점은 다음과 같습니다.
 
@@ -187,8 +190,8 @@ PK를 잡을 때 자주 나오는 질문입니다.
 - 통화 코드
 - 외부 시스템과 이미 강하게 정렬된 기준 코드
 
-좋은 답변은 surrogate key를 기본값으로 보되,  
-**업무상 정말 안정적인 값이면 natural key도 후보가 될 수 있다**고 여지를 두는 편입니다.
+surrogate key를 기본값으로 보되,  
+**업무상 정말 안정적인 값이면 natural key도 후보가 될 수 있다**고 여지를 두면 균형 잡힌 답이 됩니다. 반대로 주민등록번호처럼 법적으로 수집·보관이 제한되는 값은 안정적이라도 키로 쓰기 어렵다는 점도 같이 기억해 둡니다.
 
 ---
 
@@ -212,7 +215,7 @@ PK를 잡을 때 자주 나오는 질문입니다.
 면접에서는 "비정규화가 빠르다"로 끝내지 말고,  
 **어떤 데이터는 원본을 유지하고, 어떤 응답만 별도로 최적화하는가**를 설명하는 편이 좋습니다.
 
-정규화와 비정규화의 선택 기준은 [RDBMS와 SQL](sql-and-rdbms.md) 문서와도 직접 연결됩니다.
+1NF, 2NF, 3NF, BCNF의 정의와 예시는 [RDBMS와 SQL](sql-and-rdbms.md) 문서에서 다룹니다. 이 문서에서는 실제 스키마에서 어디까지 정규화하고 어디서 멈출지에 집중합니다.
 
 ---
 
@@ -232,12 +235,7 @@ PK를 잡을 때 자주 나오는 질문입니다.
 - `status` 필터
 - `created_at` 정렬
 
-스키마 설계 단계부터 이런 조회 패턴을 보고 인덱스를 같이 설계해야 합니다.
-
-```sql
-CREATE INDEX idx_orders_user_status_created_at
-ON orders (user_id, status, created_at DESC);
-```
+스키마 설계 단계부터 이런 조회 패턴을 보고 `(user_id, status, created_at)` 같은 복합 인덱스를 같이 설계해야 합니다.[^postgres-indexes] 컬럼 순서를 정하는 규칙은 [데이터베이스 최적화](optimization.md)에서 다룹니다.
 
 이때 주의할 점은 다음과 같습니다.
 
@@ -248,7 +246,6 @@ ON orders (user_id, status, created_at DESC);
 즉, 좋은 데이터 모델은 ERD만 예쁘게 그리는 것이 아니라  
 **핵심 조회 패턴과 인덱스 비용까지 같이 설명할 수 있는 모델**입니다.
 
-세부 튜닝과 실행 계획은 [데이터베이스 최적화](optimization.md) 문서가 더 직접적입니다.
 
 ---
 
@@ -285,6 +282,15 @@ soft delete는 운영 복구와 감사 추적에는 유리하지만, 쿼리 복�
 
 이런 상태는 수명주기와 책임이 다르므로, 정말 같은 엔티티의 상태인지 구분해야 합니다.
 
+### 금액과 시간
+
+- **금액:** `FLOAT`, `DOUBLE` 같은 부동소수점은 0.1을 정확히 표현하지 못해 합계 오차가 생기므로 `DECIMAL(NUMERIC)`이나 최소 단위 정수(원, 센트)로 저장합니다. 다중 통화면 통화 코드 컬럼을 함께 둡니다.
+- **시간:** 서버와 사용자 시간대가 다를 수 있으므로 UTC 기준으로 저장하고 표시할 때 변환합니다. PostgreSQL은 `timestamptz`, MySQL은 `TIMESTAMP`(UTC로 변환 저장, 2038년 한계)와 `DATETIME`(시간대 정보 없음)의 차이를 알고 고릅니다.
+
+### 이력과 감사
+
+주문 상태처럼 "언제 누가 무엇을 바꿨는가"가 중요한 데이터는 현재 상태 테이블만으로는 부족합니다. `order_status_history`처럼 변경 이력을 append-only 테이블로 따로 쌓으면 분쟁 대응과 디버깅이 쉬워집니다. 대신 쓰기량과 저장량이 늘어나므로 보존 기간과 아카이빙을 같이 정합니다.
+
 ---
 
 ## 조회 패턴을 보고 모델을 조정하는 방법
@@ -315,13 +321,16 @@ soft delete는 운영 복구와 감사 추적에는 유리하지만, 쿼리 복�
 - **데이터 모델링은 비즈니스 요구사항을 테이블, 관계, 제약으로 바꾸는 작업입니다.**
 - **엔티티 분리는 수명주기, 책임, 변경 빈도, 제약 조건 차이를 기준으로 설명하는 편이 좋습니다.**
 - **PK는 보통 안정적인 surrogate key를 쓰고, 업무상 유일성은 UNIQUE 제약으로 분리하는 방식이 실무에서 많습니다.**
+- **UUID PK는 랜덤 UUIDv4보다 시간 정렬 UUIDv7이 인덱스 locality에 유리합니다.**
 - **정규화와 비정규화는 절대선이 아니라 무결성과 조회 비용 사이의 트레이드오프입니다.**
-- **좋은 답변은 스키마, 인덱스, 조회 패턴, 운영 비용을 한 흐름으로 연결합니다.**
+- **스키마, 인덱스, 조회 패턴, 운영 비용을 한 흐름으로 연결해 설명합니다.**
 
 ---
 
 ## 참고 자료
 
-- [PostgreSQL Docs, "DDL Constraints"](https://www.postgresql.org/docs/current/ddl-constraints.html)
-- [PostgreSQL Docs, "Indexes"](https://www.postgresql.org/docs/current/indexes.html)
-- [MySQL Docs, "PRIMARY KEY and FOREIGN KEY Constraints"](https://dev.mysql.com/doc/refman/en/create-table-foreign-keys.html)
+[^postgres-constraints]: [PostgreSQL Docs, "Constraints"](https://www.postgresql.org/docs/current/ddl-constraints.html)
+[^mysql-fk]: [MySQL 8.4 Reference Manual, "FOREIGN KEY Constraints"](https://dev.mysql.com/doc/refman/8.4/en/create-table-foreign-keys.html)
+[^postgres-indexes]: [PostgreSQL Docs, "Indexes"](https://www.postgresql.org/docs/current/indexes.html)
+[^rfc9562]: [IETF, "RFC 9562: Universally Unique IDentifiers (UUIDs)"](https://www.rfc-editor.org/rfc/rfc9562)
+[^postgres-18-release]: [PostgreSQL Docs, "Release 18"](https://www.postgresql.org/docs/release/18.0/)

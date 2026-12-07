@@ -1,6 +1,6 @@
 ---
 title: 멱등성과 재시도 (Idempotency and Retry)
-description: 재시도가 안전해지기 위해 필요한 멱등성, idempotency key, duplicate handling을 정리합니다.
+description: 재시도가 안전해지기 위해 필요한 멱등성, idempotency key, 중복 처리 설계를 정리합니다.
 parent: 시스템 디자인
 nav_order: 18
 ---
@@ -27,13 +27,13 @@ nav_order: 18
 
 멱등성과 재시도는 단순한 API 테크닉이 아니라, 분산 시스템에서 **중복 요청과 부분 실패를 어떻게 흡수할지**를 묻는 질문입니다.
 
-이 문서는 **재시도가 안전하려면 왜 멱등성과 중복 흡수가 필요한지**에 집중합니다. timeout, retry 위치, backoff, circuit breaker 같은 복원력 일반론은 [복원력 패턴 (Timeout, Retry, Circuit Breaker)](resilience-patterns.md) 문서가 더 직접적인 기준 문서입니다.
+이 문서는 **재시도가 안전하려면 왜 멱등성과 중복 흡수가 필요한지**에 집중합니다. timeout, retry 위치, backoff, circuit breaker 같은 복원력 일반론은 [복원력 패턴 (Resilience Patterns)](resilience-patterns.md) 문서가 더 직접적인 기준 문서입니다.
 
 면접관은 보통 다음을 확인하려고 이 질문을 던집니다.
 
 - 네트워크 타임아웃이 나도 같은 작업을 다시 시도해도 안전한가
 - 같은 요청이 두 번 도착해도 데이터가 깨지지 않는가
-- 어떤 경계에서 idempotency key나 dedupe 장치가 필요한가
+- 어떤 경계에서 idempotency key나 중복 제거(dedupe) 장치가 필요한가
 - 중복 요청, 중복 메시지, 보상 작업을 구분해서 설명할 수 있는가
 
 즉, 이 주제는 "에러가 나면 다시 보내면 된다"가 아니라 **다시 보내도 같은 결과로 수렴하게 만드는 문제**입니다.
@@ -87,7 +87,7 @@ nav_order: 18
 | **대상** | **왜 멱등해야 하는가** | **실무 장치** |
 | --- | --- | --- |
 | HTTP API | 클라이언트 재시도, 로드 밸런서 재전송, 네트워크 timeout으로 같은 요청이 다시 도착할 수 있음 | `Idempotency-Key`, unique constraint, upsert |
-| 메시지 소비자 | at-least-once 전달에서는 같은 이벤트를 다시 받을 수 있음 | processed-message table, dedupe key, 상태 전이 검사 |
+| 메시지 소비자 | at-least-once 전달에서는 같은 이벤트를 다시 받을 수 있음 | 처리 완료 메시지 테이블, 중복 제거 키, 상태 전이 검사 |
 | 배치 / 워크플로 | 작업 재시작, 실패 후 재실행, 운영자 수동 재처리로 같은 단계가 다시 돌 수 있음 | 체크포인트, 단계별 상태 저장, 상태 전이 검사 |
 
 이 중에서도 면접에서 가장 자주 나오는 경계는 다음입니다.
@@ -108,7 +108,7 @@ HTTP에는 메서드 자체의 멱등성이 있습니다. RFC 9110은 `PUT`, `DE
 
 - `PUT /orders/123` 처럼 리소스를 덮어쓰는 요청은 메서드 의미상 멱등하게 설계할 수 있습니다.
 - `POST /orders` 처럼 새 리소스를 생성하는 요청은 기본적으로 멱등하지 않습니다.
-- 다만 `POST` 이더라도 `Idempotency-Key`를 붙여 서버가 같은 작업으로 인식하게 만들면 실무에서는 재시도 가능한 API로 만들 수 있습니다.[^stripe-idempotency][^ietf-idempotency-key]
+- 다만 `POST` 이더라도 `Idempotency-Key`를 붙여 서버가 같은 작업으로 인식하게 만들면 실무에서는 재시도 가능한 API로 만들 수 있습니다.[^stripe-idempotency] 이 헤더는 IETF에서 표준화가 진행 중인 초안이며 아직 RFC는 아닙니다.[^ietf-idempotency-key]
 
 | **구분** | **의미** | **예시** |
 | --- | --- | --- |
@@ -120,7 +120,7 @@ HTTP에는 메서드 자체의 멱등성이 있습니다. RFC 9110은 `PUT`, `DE
 
 - HTTP 메서드가 멱등하다고 해서 항상 안전한 것은 아니다.
 - `POST`라도 idempotency key를 두면 재시도 가능한 API로 만들 수 있다.
-- 같은 key에 다른 payload가 오면 같은 작업으로 취급하면 안 된다.
+- 같은 key에 다른 요청 본문이 오면 같은 작업으로 취급하면 안 된다.
 
 Stripe는 같은 key를 일정 기간 재사용하는 시나리오를 안내하고, 같은 키에 다른 파라미터가 들어오면 오류로 처리하는 방향을 설명합니다.[^stripe-idempotency]
 
@@ -133,14 +133,14 @@ idempotency key는 보통 "키만 저장"하는 것이 아니라, **같은 요�
 대표적으로 다음 항목이 들어갑니다.
 
 - `idempotency key`
-- 요청 payload의 해시
+- 요청 본문(payload)의 해시
 - 처리 상태
 - 최종 응답 또는 응답 참조
 - 만료 시각 (`expires_at`)
 
 같은 key가 동시에 들어오는 상황도 따로 생각해야 합니다. 실무에서는 보통 상태를 `in_progress -> completed / failed`처럼 관리하고, 첫 요청만 key를 선점하도록 만듭니다. 뒤에 들어온 요청은 진행 중 상태를 보고 대기, 재시도, 또는 충돌 응답 중 하나로 처리합니다.
 
-여기서 중요한 것은 **idempotency record 생성과 실제 비즈니스 쓰기의 원자성 경계**입니다. 가능한 한 같은 트랜잭션이나 원자적 갱신 경계 안에 두는 편이 좋습니다. 그렇지 않으면 key는 저장됐는데 실제 작업은 실패했거나, 반대로 작업은 성공했는데 key 저장이 실패한 틈이 생길 수 있습니다.
+여기서 중요한 것은 **idempotency record 생성과 실제 비즈니스 쓰기의 원자성 경계**입니다. 가능한 한 같은 트랜잭션이나 원자적 갱신 경계 안에 두는 편이 좋습니다. 그렇지 않으면 key는 저장됐는데 실제 작업은 실패했거나, 반대로 작업은 성공했는데 key 저장이 실패한 틈이 생길 수 있습니다. DB 쓰기와 이벤트 발행 사이에도 같은 종류의 틈이 있으며, 이는 [메시징 및 이벤트 기반 아키텍처](event-driven-architecture.md#dual-write-문제와-transactional-outbox)의 Transactional Outbox로 닫습니다.
 
 | **전략** | **적합한 경우** | **장점** | **한계** |
 | --- | --- | --- | --- |
@@ -158,13 +158,13 @@ TTL은 너무 짧으면 중복 재전송을 흡수하지 못하고, 너무 길�
 
 ## 중복 처리와 상태 전이
 
-재시도는 결국 중복을 만들 수 있습니다. 그래서 멱등성과 duplicate handling은 같이 가야 합니다.
+재시도는 결국 중복을 만들 수 있습니다. 그래서 멱등성과 중복 처리 장치는 같이 가야 합니다.
 
 대표적인 흡수 방식은 다음과 같습니다.
 
 - **unique constraint:** 같은 비즈니스 키가 두 번 들어오면 두 번째를 막음
 - **upsert:** 존재하면 갱신하고 없으면 생성
-- **processed-message table:** 이미 처리한 메시지는 무시
+- **처리 완료 메시지 테이블 (processed-message table):** 이미 처리한 메시지 ID를 기록해 두고 다시 오면 무시
 - **상태 전이 검사:** 이미 완료된 작업은 다시 진행하지 않음
 
 메시지 소비자에서는 특히 `offset commit` 시점이 중요합니다.  
@@ -203,7 +203,7 @@ TTL은 너무 짧으면 중복 재전송을 흡수하지 못하고, 너무 길�
 - 멱등성을 "재시도 가능"과 같은 뜻으로 써버림
 - 같은 요청을 식별할 key 없이 retry만 넣음
 - key 저장과 실제 비즈니스 쓰기의 원자성 경계를 무시함
-- `POST`는 무조건 멱등하지 않다고 단정함
+- `POST` API는 멱등하게 만들 수 없다고 단정함 (메서드 의미상 `POST`는 멱등하지 않지만, idempotency key로 비즈니스 작업은 멱등하게 만들 수 있음)
 - 메시지 중복 소비를 예외 상황처럼 취급함
 - 상태 전이 검증 없이 중복 요청을 허용함
 - 보상 트랜잭션이 있으니 멱등성은 필요 없다고 생각함
@@ -216,7 +216,7 @@ TTL은 너무 짧으면 중복 재전송을 흡수하지 못하고, 너무 길�
 - **재시도가 안전하려면 같은 작업을 식별하고 중복을 흡수하는 장치가 필요합니다.**
 - **Idempotency-Key, unique constraint, 상태 전이 검사는 대표적인 중복 흡수 장치입니다.**
 - **메시지 소비자, 배치, `POST` API는 멱등성이 특히 중요하게 나오는 경계입니다.**
-- **retry 위치, timeout, backoff, circuit breaker는 [복원력 패턴 (Timeout, Retry, Circuit Breaker)](resilience-patterns.md) 문서와 함께 설명하면 연결이 좋습니다.**
+- **retry 위치, timeout, backoff, circuit breaker는 [복원력 패턴 (Resilience Patterns)](resilience-patterns.md) 문서와 함께 설명하면 연결이 좋습니다.**
 
 ---
 

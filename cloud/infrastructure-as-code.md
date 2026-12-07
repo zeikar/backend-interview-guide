@@ -45,7 +45,7 @@ nav_order: 6
 ## IaC란
 
 **IaC(Infrastructure as Code)** 는  
-서버, 네트워크, 데이터베이스, 권한, 로드밸런서 같은 인프라 구성을 코드나 선언 파일로 정의하고 관리하는 방식입니다.
+서버, 네트워크, 데이터베이스, 권한, 로드밸런서 같은 인프라 구성을 코드나 선언 파일로 정의하고 관리하는 방식입니다.[^tf-language]
 
 핵심은 다음과 같습니다.
 
@@ -75,8 +75,8 @@ IaC를 도입하면 얻는 대표 이점은 다음과 같습니다.
 - **자동화:** CI/CD와 연결해 승인된 변경만 적용 가능
 - **표준화:** 팀이 같은 패턴으로 리소스를 정의할 수 있음
 
-좋은 답변은 "Terraform으로 만들었습니다"보다  
-**왜 콘솔 작업보다 review 가능한 코드 변경이 중요한지**를 먼저 설명하는 편이 좋습니다.
+"Terraform으로 만들었습니다"라는 도구 이야기보다  
+**왜 콘솔 작업보다 review 가능한 코드 변경이 중요한지**를 먼저 설명합니다.
 
 ---
 
@@ -107,29 +107,32 @@ IaC는 보통 **선언형(Declarative)** 관리 모델로 설명하는 편이 �
 
 ## Terraform과 CloudFormation
 
-면접에서는 이 둘을 도구 이름 암기로 설명하기보다, 운영 감각 차이로 묶는 편이 좋습니다.
+면접에서는 이 둘을 도구 이름 암기로 설명하기보다, 운영 방식의 차이로 묶어 설명합니다.
 
-| **항목** | **Terraform** | **CloudFormation** |
-| --- | --- | --- |
-| 기본 성격 | 멀티 클라우드 / 멀티 프로바이더 지향 | AWS 네이티브 IaC |
-| 강점 | 다양한 provider, 모듈 생태계, 범용성 | AWS 서비스와의 통합, AWS 네이티브 운영 감각 |
-| 주의점 | state 관리와 provider 버전 관리가 중요 | AWS 종속성이 강하고 대규모 템플릿 관리가 복잡할 수 있음 |
-| 잘 맞는 경우 | 여러 클라우드/서비스를 함께 다룸 | AWS 중심 조직과 서비스 |
+| **항목** | **Terraform** | **CloudFormation** | **AWS CDK, Pulumi** |
+| --- | --- | --- | --- |
+| 기본 성격 | 멀티 클라우드 / 멀티 프로바이더 지향 | AWS 네이티브 IaC | 범용 프로그래밍 언어로 인프라 정의 |
+| 강점 | 다양한 provider, 모듈 생태계, 범용성 | AWS 서비스와의 통합, 상태를 AWS가 관리 | 반복문·조건·타입·테스트 등 언어 기능 활용 |
+| 주의점 | state 관리와 provider 버전 관리가 중요 | AWS 종속성이 강하고 대규모 템플릿 관리가 복잡할 수 있음 | 코드 자유도가 높아 plan 결과를 읽기 어려워질 수 있음 |
+| 잘 맞는 경우 | 여러 클라우드/서비스를 함께 다룸 | AWS 중심 조직과 서비스 | 개발자가 인프라를 직접 다루는 팀 |
+
+CDK는 코드를 CloudFormation 템플릿으로 변환(synth)해 배포하므로, 실행 모델은 CloudFormation을 그대로 따릅니다.[^aws-cdk]
 
 ### Terraform
 
 - 여러 provider를 한 흐름에서 다루기 쉬움
 - 모듈화와 재사용 패턴이 강함
 - state 파일 관리가 운영 핵심 포인트임
+- 2023년 Terraform이 BSL(Business Source License)로 라이선스를 바꾸자, Linux Foundation 주도로 오픈소스 포크인 OpenTofu가 나왔음. 사용법은 거의 같아서, 선택 기준은 기능보다 라이선스 정책과 조직 표준인 경우가 많음[^opentofu]
 
 ### CloudFormation
 
 - AWS 리소스를 AWS 방식으로 정의하기 자연스러움
-- Stack과 Change Set 개념으로 변경을 관리함
+- Stack과 Change Set 개념으로 변경을 관리함[^cfn-guide]
 - AWS 중심 조직에는 더 직접적인 선택지가 될 수 있음
 
-좋은 답변은 "Terraform이 더 좋다" 같은 결론보다  
-**우리 조직이 멀티 클라우드인지, AWS 중심인지, 운영팀이 어떤 생태계에 익숙한지**를 같이 설명하는 편이 좋습니다.
+"Terraform이 더 좋다" 같은 결론 대신  
+**우리 조직이 멀티 클라우드인지, AWS 중심인지, 운영팀이 어떤 생태계에 익숙한지**를 선택 기준으로 제시합니다.
 
 ---
 
@@ -139,17 +142,33 @@ IaC를 쓰기 시작하면 거의 반드시 나오는 운영 질문입니다.
 
 ### State
 
-특히 Terraform은 현재 인프라 상태를 state로 관리합니다.
+특히 Terraform은 현재 인프라 상태를 state로 관리합니다.[^tf-state]
 
 - 어떤 리소스가 이미 존재하는가
 - 선언 파일과 실제 리소스를 어떻게 매핑하는가
 - 다음 apply 때 무엇을 바꿔야 하는가
 
-그래서 state는 보통 원격 저장소에 두고, 잠금(locking)과 접근 제어를 같이 설계합니다.
+그래서 state는 보통 원격 저장소에 두고, 잠금(locking)과 접근 제어를 같이 설계합니다. 두 사람이 동시에 apply하면 state가 꼬이므로 잠금은 필수입니다.
+
+```hcl
+terraform {
+  backend "s3" {
+    bucket       = "my-org-tfstate"
+    key          = "prod/network/terraform.tfstate"
+    region       = "ap-northeast-2"
+    encrypt      = true   # 저장 시 암호화
+    use_lockfile = true   # S3 lock 파일로 동시 apply 방지
+  }
+}
+```
+
+"state 잠금은 무엇으로 하나요?"라는 질문에 예전에는 DynamoDB 테이블을 답했지만, 현재 S3 backend는 S3 자체의 lock 파일(`use_lockfile`)을 지원하고 DynamoDB 기반 잠금은 deprecated 상태입니다.[^tf-s3-backend]
+
+또 하나 알아 둘 점은 **state가 민감 정보를 평문으로 담을 수 있다**는 것입니다. 설정에 넣은 비밀번호나 리소스가 돌려준 속성은 `sensitive`로 표시해도 화면 출력만 가려질 뿐 state와 plan 파일에는 남습니다.[^tf-sensitive] 그래서 state 저장소는 암호화하고 접근 권한을 좁게 두며, Git에는 절대 올리지 않습니다.
 
 ### Drift
 
-**Drift** 는 코드에 적힌 상태와 실제 인프라 상태가 달라진 경우입니다.
+**Drift** 는 코드에 적힌 상태와 실제 인프라 상태가 달라진 경우입니다.[^cfn-drift]
 
 예를 들어:
 
@@ -168,7 +187,7 @@ drift가 쌓이면 IaC의 신뢰가 떨어집니다.
 - 콘솔 수동 변경 최소화
 - 정기적인 drift detection
 - state backend 보호
-- import / reconciliation 절차 준비
+- import / reconciliation 절차 준비: 코드 밖에서 만든 리소스는 `import` 블록으로 state에 편입하고, 리소스 이름이나 모듈 구조를 바꿀 때는 `moved` 블록으로 "삭제 후 재생성"이 아니라 주소 변경으로 처리합니다.[^tf-refactoring]
 
 즉, IaC의 핵심 운영 포인트는 "코드를 쓴다"보다  
 **state와 실제 환경이 계속 맞는지 유지하는 것**입니다.
@@ -188,6 +207,7 @@ IaC는 보통 다음 workflow로 설명하면 실무적입니다.
 3. **Review**
    - 팀원이 PR과 plan 결과를 함께 검토
    - 특히 권한, 네트워크, 삭제 영향 확인
+   - Policy as Code(OPA/Conftest, Sentinel, Checkov 등)로 "public S3 금지", "암호화 필수" 같은 규칙을 plan에 자동 적용해 사람 리뷰의 누락을 보완[^opa]
 
 4. **Apply**
    - 승인된 변경만 적용
@@ -195,10 +215,10 @@ IaC는 보통 다음 workflow로 설명하면 실무적입니다.
 5. **Post-check**
    - 의도한 리소스가 생성됐는지, alarm이나 health check가 정상인지 확인
 
-면접에서는 단순히 "`terraform apply` 합니다"보다  
-**plan을 review artifact로 쓰고, apply는 통제된 파이프라인에서만 수행한다**고 설명하는 편이 좋습니다.
+"`terraform apply` 합니다"에서 그치지 말고  
+**plan을 review artifact로 쓰고, apply는 통제된 파이프라인에서만 수행한다**고 설명합니다.
 
-관련 릴리스 자동화 감각은 [배포 전략과 CI/CD (Deployment Strategies and CI/CD)](ci-cd-and-deployment.md) 문서와 연결됩니다.
+관련 릴리스 자동화 흐름은 [배포 전략과 CI/CD (Deployment Strategies and CI/CD)](ci-cd-and-deployment.md) 문서와 연결됩니다.
 
 ---
 
@@ -225,8 +245,7 @@ IaC가 커지면 복붙보다 모듈화가 중요해집니다.
 - 변수 계층이 너무 깊어짐
 - 작은 예외를 처리하려다 모듈이 비대해짐
 
-좋은 답변은 "모듈화합니다"보다  
-**자주 반복되는 안정적 패턴만 모듈화하고, 예외가 많은 영역은 무리하게 감추지 않는다**고 설명하는 편이 좋습니다.
+모듈화의 기준은 **자주 반복되는 안정적 패턴만 모듈화하고, 예외가 많은 영역은 무리하게 감추지 않는 것**입니다.
 
 ---
 
@@ -247,9 +266,10 @@ IaC를 쓸 때 자주 헷갈리는 부분입니다.
 - AWS Secrets Manager / SSM Parameter Store 리소스는 IaC로 생성
 - 실제 secret 값 주입은 별도 안전한 경로 사용
 - CI 환경의 secret과 IaC state 접근 권한을 분리
+- IaC가 비밀 값을 꼭 다뤄야 한다면, Terraform의 ephemeral 값과 write-only 인자처럼 plan과 state에 값을 남기지 않는 기능을 사용[^tf-sensitive]
 
-좋은 답변은 "Secret도 코드로 관리합니다"보다  
-**비밀은 secret manager에 두고, IaC는 그 경계와 권한만 관리한다**고 설명하는 편이 안전합니다.
+"Secret도 코드로 관리합니다"라고 답하면 state 평문 저장 문제를 바로 질문받습니다.  
+**비밀은 secret manager에 두고, IaC는 그 경계와 권한만 관리한다**고 설명합니다.
 
 ---
 
@@ -262,16 +282,15 @@ IaC를 쓸 때 자주 헷갈리는 부분입니다.
 - **환경 분리:** dev / staging / prod를 변수만 다른 같은 구조로 유지
 - **실패 복구:** apply 중 실패했을 때 재시도와 수동 정리 절차 준비
 
-면접에서는 "자동화되어 편합니다"보다  
-**IaC도 결국 운영 시스템이라 state, drift, 권한, review를 같이 관리해야 한다**고 말하는 편이 더 실무적으로 들립니다.
+**IaC도 결국 운영 시스템이라 state, drift, 권한, review를 같이 관리해야 한다**는 점이 "자동화되어 편합니다"보다 한 단계 깊은 답입니다.
 
 ---
 
 ## 면접 포인트
 
 - **IaC는 인프라 생성을 자동화하는 도구라기보다, 인프라 변경을 코드처럼 관리하는 방식입니다.**
-- **선언형 관리의 강점은 재현성과 review 가능성이지만, drift와 state 관리가 중요한 운영 과제가 됩니다.**
-- **Terraform과 CloudFormation은 우열보다 조직의 클라우드 전략과 운영 감각에 따라 선택하는 편이 맞습니다.**
+- **선언형 관리의 강점은 재현성과 review 가능성이지만, drift와 state 관리(잠금, 암호화, 평문 비밀 노출)가 중요한 운영 과제가 됩니다.**
+- **Terraform, CloudFormation, CDK는 우열보다 조직의 클라우드 전략과 팀 역량에 따라 선택합니다.**
 - **좋은 IaC workflow는 plan, review, apply, post-check를 분리합니다.**
 - **비밀정보는 IaC 코드에 직접 넣기보다 secret manager와 권한 경계로 다루는 편이 안전합니다.**
 
@@ -279,7 +298,13 @@ IaC를 쓸 때 자주 헷갈리는 부분입니다.
 
 ## 참고 자료
 
-- [Terraform Docs, "Terraform Language"](https://developer.hashicorp.com/terraform/language)
-- [Terraform Docs, "State"](https://developer.hashicorp.com/terraform/language/state)
-- [AWS CloudFormation User Guide](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/Welcome.html)
-- [AWS CloudFormation, "What is drift?"](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-stack-drift.html)
+[^tf-language]: [Terraform Docs, "Terraform Language"](https://developer.hashicorp.com/terraform/language)
+[^tf-state]: [Terraform Docs, "State"](https://developer.hashicorp.com/terraform/language/state)
+[^tf-s3-backend]: [Terraform Docs, "Backend Type: s3"](https://developer.hashicorp.com/terraform/language/backend/s3)
+[^tf-sensitive]: [Terraform Docs, "Manage sensitive data in your configuration"](https://developer.hashicorp.com/terraform/language/state/sensitive-data)
+[^tf-refactoring]: [Terraform Docs, "Refactor modules"](https://developer.hashicorp.com/terraform/language/modules/develop/refactoring)
+[^opentofu]: [Linux Foundation, "Linux Foundation Launches OpenTofu: A New Open Source Alternative to Terraform"](https://www.linuxfoundation.org/press/announcing-opentofu)
+[^aws-cdk]: [AWS CDK Developer Guide, "What is the AWS CDK?"](https://docs.aws.amazon.com/cdk/v2/guide/home.html)
+[^opa]: [Open Policy Agent Docs](https://www.openpolicyagent.org/docs/latest/)
+[^cfn-guide]: [AWS CloudFormation User Guide](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/Welcome.html)
+[^cfn-drift]: [AWS CloudFormation, "Detect unmanaged configuration changes to stacks and resources with drift detection"](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/using-cfn-stack-drift.html)

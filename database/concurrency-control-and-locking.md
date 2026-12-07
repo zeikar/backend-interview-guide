@@ -2,7 +2,7 @@
 title: 데이터베이스 동시성 제어와 락 (Concurrency Control and Locking)
 description: 동시성 제어, 잠금 전략, 데드락, 중복 방지 패턴을 데이터베이스 면접 관점에서 정리했습니다.
 parent: 데이터베이스
-nav_order: 17
+nav_order: 12
 ---
 
 # 데이터베이스 동시성 제어와 락 (Concurrency Control and Locking)
@@ -31,7 +31,7 @@ nav_order: 17
 
 동시 요청이 같은 데이터를 동시에 바꾸는 상황은 백엔드 면접에서 자주 나옵니다. 재고 차감, 예약, 포인트 차감, 중복 결제 방지 같은 문제는 단순히 SQL을 잘 쓰는지보다 **무결성을 어떻게 지킬지**를 보려는 질문입니다.
 
-이 문서는 단일 데이터베이스 안에서의 동시성 제어에 초점을 둡니다. 트랜잭션 경계와 격리 수준은 [데이터베이스 트랜잭션과 일관성](transaction.md), 서비스 경계를 넘는 전파는 [분산 데이터 처리](distributed-data-processing.md), 여러 노드의 실패 모델은 [분산 시스템](../system-design/distributed-systems.md) 문서와 같이 보면 좋습니다.
+이 문서는 단일 데이터베이스 안에서의 동시성 제어에 초점을 둡니다. 트랜잭션 경계와 격리 수준은 [데이터베이스 트랜잭션과 일관성](transaction.md), 서비스 경계를 넘는 전파는 [분산 데이터 처리](distributed-data-processing.md), 여러 노드의 실패 모델은 [분산 시스템](../system-design/distributed-systems.md) 문서와 같이 보면 좋습니다. 애플리케이션 프로세스 안의 스레드, 뮤텍스, 데드락처럼 메모리 수준의 동시성은 [동시성 (Concurrency)](../programming/concurrency.md) 문서가 다룹니다. 이 문서는 그와 달리 **여러 애플리케이션 인스턴스가 같은 DB 행을 두고 경쟁하는 상황**을 봅니다.
 
 면접관은 보통 다음을 같이 확인합니다.
 
@@ -125,7 +125,24 @@ WHERE id = 1001
 
 Advisory lock은 DB가 행 자체가 아니라 **애플리케이션이 정한 키**를 기준으로 잠그는 방식입니다. 예를 들어 `user_id + 날짜`, `event_id + seat_no`, `inventory_key`처럼 비즈니스 단위로 자원을 묶고 싶을 때 유용합니다.
 
-PostgreSQL은 트랜잭션 종료 시 자동 해제되는 advisory lock을 제공합니다.[^postgres-explicit-locking]
+PostgreSQL advisory lock은 **해제 시점이 다른 두 종류**가 있습니다.[^postgres-advisory-lock]
+
+| **함수** | **수준** | **해제 시점** |
+| --- | --- | --- |
+| `pg_advisory_lock(key)` | 세션 | `pg_advisory_unlock` 호출 또는 세션 종료. **트랜잭션을 롤백해도 풀리지 않음** |
+| `pg_advisory_xact_lock(key)` | 트랜잭션 | 커밋 또는 롤백 시 자동 해제. 명시적 unlock 없음 |
+
+세션 수준 락은 트랜잭션 의미를 따르지 않아서, 예외 경로에서 unlock을 빠뜨리면 커넥션 풀에 돌아간 연결이 락을 쥔 채 남습니다. 특히 PgBouncer의 transaction pooling처럼 트랜잭션마다 서버 연결이 바뀌는 환경에서는 잠근 연결과 푸는 연결이 달라질 수 있으므로, 보통 `pg_advisory_xact_lock`을 쓰는 편이 안전합니다. 즉시 실패를 원하면 `pg_try_advisory_xact_lock`을 씁니다.
+
+```sql
+BEGIN;
+SELECT pg_advisory_xact_lock(hashtext('coupon:2026-12-07:user:42'));
+-- 같은 키를 쓰는 다른 트랜잭션은 여기서 대기
+INSERT INTO coupon_issues (...) VALUES (...);
+COMMIT;  -- 락 자동 해제
+```
+
+MySQL은 `GET_LOCK(name, timeout)` / `RELEASE_LOCK(name)`으로 이름 기반 락을 제공하며, 이 락은 세션 수준이라 트랜잭션 커밋이나 롤백으로 풀리지 않습니다.[^mysql-locking-functions]
 
 - **장점:** 행 하나로 표현되지 않는 자원도 잠글 수 있습니다.
 - **장점:** 비즈니스 키 기준으로 직관적인 조정이 가능합니다.
@@ -162,6 +179,8 @@ COMMIT;
 - **단점:** 락을 오래 잡으면 throughput이 떨어집니다.
 - **단점:** 필요 이상으로 넓은 조건을 잠그면 불필요한 대기가 생깁니다.
 
+`FOR UPDATE`로 행을 잠가도 **다른 트랜잭션의 일반 `SELECT`는 막히지 않습니다.** PostgreSQL과 InnoDB의 일반 `SELECT`는 MVCC 스냅샷을 읽으므로 락을 기다리지 않고 잠기기 전 커밋된 값을 봅니다. 막히는 것은 같은 행을 수정하거나 `FOR UPDATE`/`FOR SHARE`로 읽으려는 요청뿐입니다. "락을 걸었는데 왜 다른 조회는 되나요?"라는 꼬리질문에 이렇게 답하면 됩니다.
+
 MySQL 문서도 "읽고 나서 관련 데이터를 수정할 거면 일반 `SELECT` 만으로는 충분하지 않다"고 설명합니다.[^mysql-locking-reads] PostgreSQL도 `SELECT FOR UPDATE` 가 row-level lock을 획득하며, 다른 트랜잭션의 수정과 충돌할 수 있다고 설명합니다.[^postgres-explicit-locking]
 
 `NOWAIT` 나 `SKIP LOCKED` 는 대기 대신 실패하거나 다른 row로 넘어가게 만들 때 유용하지만, 무조건 붙이면 되는 옵션은 아닙니다. 워커 큐나 배치 처리처럼 "대기보다 넘김이 더 나은" 경우에만 검토하는 편이 좋습니다.
@@ -191,6 +210,8 @@ MySQL 문서도 "읽고 나서 관련 데이터를 수정할 거면 일반 `SELE
 - **실패 시 재시도한다:** 데드락은 비정상 종료가 아니라 복구 가능한 실패로 다룬다
 
 실무에서는 "데드락을 완전히 없앤다"보다 **발생 가능성을 줄이고, 생기면 안전하게 재시도한다**가 더 현실적입니다.
+
+데드락 감지와 락 대기 타임아웃은 다른 장치입니다. 데드락은 DB가 순환 대기를 찾아 즉시 한쪽을 롤백하지만, 단순히 오래 기다리는 경우는 타임아웃이 끊어 줍니다. PostgreSQL은 `lock_timeout`(기본값 0, 무제한 대기)을, InnoDB는 `innodb_lock_wait_timeout`(기본값 50초)을 사용합니다.[^postgres-lock-timeout][^mysql-lock-wait-timeout] 요청 경로에서는 애플리케이션 타임아웃보다 짧게 락 대기 시간을 잡아 두어야 대기열이 무한히 쌓이지 않습니다.
 
 ---
 
@@ -228,23 +249,17 @@ CREATE TABLE reservations (
 
 재고는 대표적인 경합 대상입니다. 같은 상품을 여러 요청이 동시에 차감하면 음수가 되거나 초과 판매가 생길 수 있습니다.
 
-재고가 자주 충돌하지 않으면 낙관적 잠금으로 시작할 수 있습니다. 충돌이 많으면 `SELECT ... FOR UPDATE` 로 row를 잠그고 차감하는 편이 안전합니다.
+가장 먼저 검토할 것은 **조건부 `UPDATE` 한 문장**입니다. `UPDATE`는 대상 행에 락을 잡고 최신 커밋본을 기준으로 조건을 다시 평가하므로, 별도의 `SELECT ... FOR UPDATE` 없이도 원자적으로 차감됩니다. 이 재평가는 PostgreSQL Read Committed와 InnoDB의 동작이고, PostgreSQL을 Repeatable Read 이상으로 쓰면 같은 충돌이 serialization failure가 되므로 재시도가 필요합니다.
 
 ```sql
-BEGIN;
-
-SELECT quantity
-FROM stock
-WHERE sku = 'A123'
-FOR UPDATE;
-
 UPDATE stock
 SET quantity = quantity - 1
 WHERE sku = 'A123'
   AND quantity > 0;
-
-COMMIT;
+-- 영향받은 row 수가 0이면 재고 부족
 ```
+
+`SELECT ... FOR UPDATE`가 필요한 것은 **읽은 값을 보고 애플리케이션이 분기해야 할 때**입니다. 예를 들어 남은 수량에 따라 할인율을 정하거나, 재고와 주문 한도를 함께 확인한 뒤 여러 테이블을 갱신하는 경우입니다. 충돌이 드물고 읽기-계산-쓰기 흐름이 길다면 앞에서 본 낙관적 잠금도 선택지입니다.
 
 실무에서는 다음을 같이 봅니다.
 
@@ -261,7 +276,7 @@ COMMIT;
 | **상황** | **우선 검토할 방식** | **이유** |
 | --- | --- | --- |
 | 동일 좌석 중복 방지 | `UNIQUE(event_id, seat_no)` | DB가 중복 삽입을 직접 막는다 |
-| 남은 수량 차감 | Row Lock + 조건부 UPDATE | 카운터 갱신을 한 행에 모을 수 있다 |
+| 남은 수량 차감 | 조건부 UPDATE | 한 문장이 행 락과 조건 검사를 함께 처리한다 |
 | 자원 단위 동시성 제어 | Advisory Lock | 행으로 표현되지 않는 비즈니스 키를 잠글 수 있다 |
 
 예약과 결제처럼 외부 시스템이 끼는 경우에는 락을 길게 잡지 않는 쪽이 보통 낫습니다. 이 경계는 [분산 데이터 처리](distributed-data-processing.md)에서 다루는 전파와 멱등성, 그리고 [분산 시스템](../system-design/distributed-systems.md)에서 다루는 실패 모델과 이어집니다.
@@ -274,10 +289,10 @@ DB 락은 강력하지만 범위가 한정돼 있습니다.
 
 - **외부 API 호출은 보호하지 못함:** 결제, 메일, 검색 인덱스, 캐시 갱신은 DB 밖에서 다시 중복될 수 있습니다.
 - **락이 길어지면 병목이 됨:** 긴 트랜잭션은 대기열을 키우고 throughput을 떨어뜨립니다.
-- **분산 환경 전체를 묶지 못함:** DB 락은 한 데이터베이스 안에서만 유효합니다.
+- **분산 환경 전체를 묶지 못함:** DB 락은 한 데이터베이스 안에서만 유효합니다. 여러 저장소에 걸쳐 Redis 같은 분산 락을 쓰면, 락 만료(lease) 후 GC 멈춤 등으로 뒤늦게 쓰는 클라이언트를 막기 위해 fencing token 같은 장치가 추가로 필요합니다.
 - **모든 규칙이 row로 표현되지는 않음:** 어떤 불변식은 `UNIQUE` 나 별도 워커 큐가 더 적합합니다.
 
-그래서 락은 "문제의 일부"를 푸는 도구로 보는 편이 맞습니다. 트랜잭션으로 묶을 수 없는 외부 효과가 있으면, 멱등성이나 Outbox 같은 패턴을 함께 봐야 합니다. 이 부분은 [트랜잭션 처리 및 일관성](transaction.md)과 [분산 데이터 처리](distributed-data-processing.md) 문서에서 이어서 설명합니다.
+그래서 락은 "문제의 일부"를 푸는 도구로 보는 편이 맞습니다. 트랜잭션으로 묶을 수 없는 외부 효과가 있으면, 멱등성이나 Outbox 같은 패턴을 함께 봐야 합니다. 이 부분은 [데이터베이스 트랜잭션과 일관성](transaction.md)과 [분산 데이터 처리](distributed-data-processing.md) 문서에서 이어서 설명합니다.
 
 ---
 
@@ -285,7 +300,8 @@ DB 락은 강력하지만 범위가 한정돼 있습니다.
 
 - **동시성 제어는 최대한 많이 잠그는 문제가 아니라, 어떤 불변식을 지킬지 정하는 문제입니다.**
 - **낙관적 잠금은 충돌이 적을 때, 비관적 잠금은 충돌이 잦고 정합성이 중요할 때 잘 맞습니다.**
-- **`SELECT ... FOR UPDATE` 는 읽은 뒤 바로 쓸 row를 보호할 때 자주 쓰입니다.**
+- **단순 차감은 조건부 `UPDATE` 한 문장으로 충분하고, `SELECT ... FOR UPDATE`는 읽은 값으로 분기해야 할 때 씁니다.**
+- **PostgreSQL advisory lock은 세션 수준(`pg_advisory_lock`)과 트랜잭션 수준(`pg_advisory_xact_lock`)이 있고, 세션 수준은 롤백해도 풀리지 않습니다.**
 - **데드락은 이상한 버그가 아니라, 여러 락을 다루는 시스템에서 자연스럽게 생길 수 있는 현상입니다.**
 - **`UNIQUE` 제약은 중복 방지에서 생각보다 강력하고, 종종 락보다 단순합니다.**
 - **DB 락은 외부 시스템까지 보호하지 못하므로, 분산 경계를 넘는 순간 다른 패턴이 필요합니다.**
@@ -295,7 +311,11 @@ DB 락은 강력하지만 범위가 한정돼 있습니다.
 ## 참고 자료
 
 [^postgres-explicit-locking]: [PostgreSQL Docs, "Explicit Locking"](https://www.postgresql.org/docs/current/explicit-locking.html)
+[^postgres-advisory-lock]: [PostgreSQL Docs, "Explicit Locking - Advisory Locks"](https://www.postgresql.org/docs/current/explicit-locking.html#ADVISORY-LOCKS)
+[^postgres-lock-timeout]: [PostgreSQL Docs, "Client Connection Defaults - lock_timeout"](https://www.postgresql.org/docs/current/runtime-config-client.html#GUC-LOCK-TIMEOUT)
 [^postgres-select-for-update]: [PostgreSQL Docs, "SELECT"](https://www.postgresql.org/docs/current/sql-select.html)
 [^postgres-deadlock]: [PostgreSQL Docs, "Explicit Locking - Deadlocks"](https://www.postgresql.org/docs/current/explicit-locking.html#LOCKING-DEADLOCKS)
 [^mysql-locking-reads]: [MySQL 8.4 Reference Manual, "Locking Reads"](https://dev.mysql.com/doc/refman/8.4/en/innodb-locking-reads.html)
 [^mysql-deadlocks]: [MySQL 8.4 Reference Manual, "Deadlocks in InnoDB"](https://dev.mysql.com/doc/refman/8.4/en/innodb-deadlocks.html)
+[^mysql-lock-wait-timeout]: [MySQL 8.4 Reference Manual, "InnoDB Startup Options and System Variables - innodb_lock_wait_timeout"](https://dev.mysql.com/doc/refman/8.4/en/innodb-parameters.html#sysvar_innodb_lock_wait_timeout)
+[^mysql-locking-functions]: [MySQL 8.4 Reference Manual, "Locking Functions"](https://dev.mysql.com/doc/refman/8.4/en/locking-functions.html)

@@ -1,8 +1,8 @@
 ---
 title: Kafka (Apache Kafka)
-description: Kafka의 파티션, ISR, consumer group, offset commit과 운영 포인트를 백엔드 면접 관점에서 정리했습니다.
+description: Kafka의 파티션, ISR, KRaft, producer 기본값, consumer group, offset commit, exactly-once와 운영 포인트를 백엔드 면접 관점에서 정리했습니다.
 parent: 클라우드
-nav_order: 18
+nav_order: 14
 ---
 
 # Kafka (Apache Kafka)
@@ -13,6 +13,7 @@ nav_order: 18
 - [핵심 개념](#핵심-개념)
 - [파티션과 Consumer Group의 trade-off](#파티션과-consumer-group의-trade-off)
 - [복제와 쓰기 보장](#복제와-쓰기-보장)
+- [클러스터 메타데이터와 KRaft](#클러스터-메타데이터와-kraft)
 - [Producer 관점](#producer-관점)
 - [Consumer 관점](#consumer-관점)
 - [Delivery Semantics](#delivery-semantics)
@@ -28,14 +29,14 @@ Kafka는 단순한 큐가 아니라, **높은 처리량을 유지하면서 이�
 
 면접에서 Kafka를 묻는 이유도 여기에 있습니다.
 
-- **비동기화 감각:** 요청 경로에서 오래 걸리는 일을 분리할 수 있는가
-- **확장성 감각:** 파티션과 consumer group으로 수평 확장을 설명할 수 있는가
-- **장애 감각:** 중복, 순서, 재시도, 재처리 같은 실패 모델을 아는가
-- **운영 감각:** lag, rebalance, ISR, under-replicated partition 같은 상태를 볼 줄 아는가
+- **비동기 처리:** 요청 경로에서 오래 걸리는 일을 분리할 수 있는가
+- **확장성:** 파티션과 consumer group으로 수평 확장을 설명할 수 있는가
+- **실패 모델:** 중복, 순서, 재시도, 재처리를 어떻게 다루는지 아는가
+- **운영 지표:** lag, rebalance, ISR, under-replicated partition 같은 상태를 볼 줄 아는가
 
 Kafka를 잘 설명하려면 "메시지를 전달한다"에서 멈추지 말고, **왜 이 시스템이 큐보다 로그에 가깝고, 왜 운영이 어려운지**까지 같이 말해야 합니다.
 
-이 문서는 [메시징 시스템 (Messaging System)](messaging-system.md) 문서의 Kafka 심화 버전입니다. 메시징 패턴의 큰 그림은 그 문서에서 보고, 여기서는 Kafka 자체의 동작과 운영을 더 깊게 봅니다.
+이 문서는 [메시징 시스템 (Messaging System)](messaging-system.md) 문서의 Kafka 심화 버전입니다. 큐와 로그의 차이 같은 큰 그림은 그 문서에서 보고, 이벤트 스트림을 언제 쓸지 같은 설계 판단은 [메시징 및 이벤트 기반 아키텍처 (Event-Driven Architecture)](../system-design/event-driven-architecture.md) 문서를 봅니다. 여기서는 Kafka 자체의 동작과 운영을 더 깊게 봅니다.
 
 ---
 
@@ -56,7 +57,9 @@ Kafka는 topic 전체가 아니라 **partition 단위로 순서와 병렬성이 
 
 - 같은 partition 안에서는 순서가 유지됩니다.
 - 다른 partition 간에는 전역 순서를 기대하면 안 됩니다.
-- consumer group 안에서는 partition이 consumer 하나에 배정되므로, partition 수가 병렬성의 상한을 만듭니다.[^kafka-consumer]
+- consumer group 안에서는 partition이 consumer 하나에 배정되므로, partition 수가 병렬성의 상한을 만듭니다.[^kafka-consumer] Kafka 4.x에 추가된 share group(KIP-932)은 여러 consumer가 같은 partition을 레코드 단위 ack로 나눠 처리하는 큐 방식이라 이 제약의 예외입니다.[^kafka-42]
+
+메시지는 읽어도 지워지지 않고 **보존 정책**에 따라 남습니다. topic마다 시간이나 크기 기준으로 오래된 segment를 지우는 retention과, key별 마지막 값만 남기는 log compaction(`cleanup.policy=compact`)을 고를 수 있습니다.[^kafka-design] compaction은 "사용자별 최신 상태" 같은 변경 로그를 무한히 쌓지 않고 보관할 때 씁니다.
 
 즉, Kafka의 핵심은 "어떻게 많이 처리할 것인가"와 "어디까지 순서를 보장할 것인가"의 균형입니다.
 
@@ -114,6 +117,25 @@ Kafka는 이런 균형을 통해 "커밋된 메시지는 잃지 않되, 장애 �
 
 ---
 
+## 클러스터 메타데이터와 KRaft
+
+"partition leader는 누가 정하나요?", "ZooKeeper는 지금도 쓰나요?"는 Kafka 면접의 단골 꼬리질문입니다.
+
+topic과 partition 목록, 각 partition의 leader와 ISR, broker 구성 같은 **클러스터 메타데이터**는 controller가 관리합니다. 예전에는 이 메타데이터를 외부 ZooKeeper 클러스터에 저장했지만, 지금은 Kafka 내부의 **KRaft(Kafka Raft)** 가 맡습니다. Kafka 4.0은 ZooKeeper 없이만 동작하는 첫 메이저 릴리스입니다.[^kafka-40]
+
+- **Controller quorum:** 보통 3대나 5대의 controller가 Raft 합의로 하나의 active controller를 뽑고, 나머지는 즉시 이어받을 수 있는 대기 상태로 둡니다. 과반이 살아 있어야 동작하므로 3대면 1대, 5대면 2대 장애를 견딥니다.[^kafka-kraft]
+- **메타데이터 로그:** 메타데이터 변경을 내부 topic(`__cluster_metadata`)에 로그로 기록하고, broker는 이 로그를 따라 읽어 상태를 맞춥니다. Kafka가 데이터를 다루는 방식(복제된 로그)을 메타데이터에도 그대로 적용한 셈입니다.
+
+ZooKeeper를 걷어낸 이유는 다음과 같이 설명합니다.
+
+- **운영 단순화:** 성격이 다른 분산 시스템 두 개를 따로 배포·모니터링·보안 설정할 필요가 없어집니다.
+- **장애 복구 속도:** controller가 바뀔 때 새 controller가 ZooKeeper에서 전체 메타데이터를 다시 읽던 과정이 사라지고, 대기 controller가 이미 같은 로그를 따라와 있어 전환이 빠릅니다.
+- **확장성:** 메타데이터 전파 병목이 줄어 클러스터가 감당할 수 있는 partition 수가 늘어납니다.
+
+ZooKeeper 기반 클러스터는 먼저 KRaft로 마이그레이션해야 4.x로 올릴 수 있습니다.[^kafka-40]
+
+---
+
 ## Producer 관점
 
 Producer는 단순히 `send()`를 호출하는 쪽이 아니라, **순서와 중복을 어떻게 다룰지 결정하는 쪽**입니다.
@@ -123,19 +145,29 @@ Producer는 단순히 `send()`를 호출하는 쪽이 아니라, **순서와 중
 - **`enable.idempotence`:** 중복 전송을 줄이기 위한 설정입니다.
 - **`max.in.flight.requests.per.connection`:** 한 연결에서 미확인 요청을 몇 개까지 보낼지 정합니다.
 
-Kafka 공식 문서는 idempotent producer를 쓸 때 `acks=all`, `retries>0`, `max.in.flight.requests.per.connection<=5`가 필요하다고 설명합니다.[^kafka-producer]
+Kafka 3.0부터 producer 기본값은 `acks=all`, `enable.idempotence=true`입니다.[^kafka-30-upgrade] 즉, 지금은 안전한 쪽이 기본이고 실무 사고는 주로 이 기본값을 성능 때문에 끄거나, 충돌하는 설정을 넣어 멱등성이 조용히 꺼지는 경우에 납니다. 공식 문서는 idempotence가 `acks=all`, `retries>0`, `max.in.flight.requests.per.connection<=5`를 요구하며, 충돌하는 설정이 있고 idempotence를 명시하지 않았으면 idempotence가 비활성화된다고 설명합니다.[^kafka-producer]
+
+```properties
+# 손실과 중복을 줄이는 producer 설정 (3.0+ 기본값을 명시적으로 고정)
+acks=all
+enable.idempotence=true
+max.in.flight.requests.per.connection=5
+# broker/topic 쪽: replication.factor=3, min.insync.replicas=2
+```
+
+idempotent producer는 producer ID와 partition별 sequence number로 broker가 재전송된 배치를 걸러내는 방식이라, **재시도로 생기는 중복과 순서 뒤틀림**을 막습니다. 애플리케이션이 같은 이벤트를 두 번 `send()`하는 중복은 막지 못합니다.
 
 | **상황** | **결과** |
 | --- | --- |
-| `retries`만 켜고 idempotence를 끈다 | 재시도 때문에 중복이나 순서 뒤틀림이 생길 수 있음 |
-| `acks=1`로 빠르게 보낸다 | 지연은 줄지만 durability는 약해짐 |
-| idempotence를 켠다 | 중복 위험을 줄이지만 설정 제약이 생김 |
+| idempotence를 명시적으로 끄고 재시도한다 | 재시도 때문에 중복이나 순서 뒤틀림이 생길 수 있음 |
+| `acks=1`로 바꿔 빠르게 보낸다 | 지연은 줄지만 leader 장애 시 손실 가능 |
+| `acks=all`인데 `min.insync.replicas=1` | ISR이 leader 하나로 줄어도 성공 처리되어 `acks=all`의 의미가 약해짐 |
 
 Producer에서 자주 하는 실수는 다음입니다.
 
-- 재시도만 켜고 멱등성을 안 맞춤
-- 순서가 중요한데 in-flight 요청을 크게 둠
-- `acks=1`과 `min.insync.replicas`의 의미를 섞어서 설명함
+- 구버전 기본값(`acks=1`)을 설정 파일에 관성적으로 남겨 둠
+- 처리량 튜닝 중 충돌 설정을 넣어 멱등성이 꺼진 것을 모름
+- `acks`와 `min.insync.replicas`의 의미를 섞어서 설명함
 
 면접에서는 "빠르게 보내는 설정"과 "안전하게 보내는 설정"을 구분해서 말하면 좋습니다.
 
@@ -166,6 +198,11 @@ Consumer group의 멤버십이 바뀌거나 구독 토픽이 바뀌면 rebalance
 
 rebalance는 멈춤 시간과 중복 처리 가능성을 함께 가져오므로, consumer는 항상 idempotent하게 동작하도록 설계하는 편이 안전합니다.
 
+전통적인 리밸런스는 group 전체가 partition을 내려놓고 다시 받는 방식이라 consumer 하나만 바뀌어도 전체가 잠깐 멈췄습니다. 이를 줄이는 방법이 두 가지 있습니다.
+
+- **Cooperative rebalancing:** 옮겨야 하는 partition만 넘기고 나머지는 계속 처리합니다(`CooperativeStickyAssignor`).
+- **새 consumer group 프로토콜 (KIP-848):** 할당 계산을 broker 쪽 group coordinator가 맡아 점진적으로 조정합니다. Java consumer 기본값은 `classic`이므로, 새 프로토콜을 쓰려면 `group.protocol=consumer`를 명시합니다.[^kafka-40][^kafka-consumer-configs]
+
 ### Lag
 
 Lag은 보통 특정 partition의 end offset과 consumer group이 커밋했거나 현재 따라잡은 offset 사이의 차이로 설명합니다. 모니터링 도구마다 committed offset 기준인지, fetch position 기준인지 표현이 조금 다를 수 있지만, 실무에서는 "소비가 얼마나 뒤처졌는가"를 보는 지표로 이해하면 충분합니다.
@@ -182,15 +219,19 @@ Kafka를 설명할 때 `at-most-once`, `at-least-once`, `exactly-once`를 구분
 
 | **보장 방식** | **중복** | **손실** | **면접에서의 핵심 설명** |
 | --- | --- | --- | --- |
-| At-most-once | 적음 | 가능 | 먼저 커밋하거나 재시도 없이 흘린다 |
-| At-least-once | 가능 | 적음 | 처리 후 커밋하고 중복은 애플리케이션이 막는다 |
-| Exactly-once | 제한적 | 제한적 | 특정 조합에서만 성립하며, 기본 전제가 아니다 |
+| At-most-once | 없음 | 가능 | 먼저 커밋하거나 재시도 없이 흘린다 |
+| At-least-once | 가능 | 없음 | 처리 후 커밋하고 중복은 애플리케이션이 막는다 |
+| Exactly-once | 없음 | 없음 | Kafka 안에서 읽고 쓰는 구간에서 transaction으로 성립한다 |
 
-면접에서는 다음 식으로 말하면 무난합니다.
+"exactly-once는 어떤 조합에서 성립하나요?"라는 꼬리질문에는 다음 세 요소로 답합니다.[^kafka-design]
 
-- **Kafka 브로커 기능만으로 모든 시스템 전체의 exactly-once를 얻는다고 말하면 안 됩니다.**
-- **실무에서는 at-least-once를 기본으로 두고, 중복 처리를 애플리케이션에서 흡수하는 경우가 많습니다.**
-- **정말 중요한 경로는 idempotency key, unique constraint, transactional outbox 같은 보조 장치와 같이 설계합니다.**
+1. **Transactional producer:** `transactional.id`를 설정해 여러 partition에 대한 쓰기를 하나의 transaction으로 묶습니다.
+2. **Offset commit도 같은 transaction에:** 입력 topic의 consumer offset 커밋을 출력 쓰기와 같은 transaction에 넣어, "읽고-가공하고-쓰기(consume-transform-produce)"가 함께 성공하거나 함께 취소되게 합니다.
+3. **`isolation.level=read_committed`:** 하류 consumer가 커밋된 transaction의 메시지만 읽게 합니다. 기본값은 `read_uncommitted`라 명시해야 합니다.[^kafka-consumer-configs]
+
+이 보장은 **Kafka에서 읽어 Kafka로 쓰는 구간**에 한정됩니다. 외부 DB나 API로 내보내는 sink는 Kafka transaction에 참여하지 않으므로, 출력과 offset을 같은 DB transaction에 저장하거나 멱등 쓰기(unique key, upsert)로 중복을 흡수해야 합니다. Kafka Streams는 `processing.guarantee=exactly_once_v2` 설정으로 이 조합을 대신 구성해 줍니다.
+
+그래서 실무에서는 at-least-once를 기본으로 두고, 중요한 경로는 idempotency key, unique constraint, transactional outbox 같은 장치와 함께 설계합니다. 구현 패턴은 [분산 데이터 처리](../database/distributed-data-processing.md) 문서에서 다룹니다.
 
 즉, delivery semantics는 "메시지가 한 번만 오느냐"보다, **중복과 손실 중 무엇을 더 견딜지**의 설계 문제로 보는 편이 맞습니다.
 
@@ -202,7 +243,7 @@ Kafka를 설명할 때 `at-most-once`, `at-least-once`, `exactly-once`를 구분
 - **핫 파티션을 놓침:** key 분포가 치우치면 일부 partition만 병목이 됩니다.
 - **rebalance를 가볍게 봄:** 배포나 장애 때 consumer가 잠깐 멈추고 중복이 늘 수 있습니다.
 - **auto commit을 과신함:** 처리 완료 전 offset이 저장되면 유실처럼 보일 수 있습니다.
-- **`acks=1`을 기본처럼 씀:** 장애 상황에서 데이터 유실 위험이 커집니다.
+- **구버전 기본값 `acks=1`을 관성적으로 유지함:** leader 장애 시 데이터 유실 위험이 커집니다.
 - **lag만 보고 원인을 안 봄:** consumer 처리 지연인지, rebalance인지, broker 문제인지 구분해야 합니다.
 - **ISR 축소를 무시함:** 클러스터는 살아 있어 보여도 쓰기 안정성은 떨어질 수 있습니다.
 
@@ -214,7 +255,9 @@ Kafka를 설명할 때 `at-most-once`, `at-least-once`, `exactly-once`를 구분
 
 - **Kafka는 큐보다 분산 로그에 가깝고, 재처리와 순서 범위를 같이 설명해야 한다.**
 - **partition이 병렬성과 순서의 경계를 결정하므로, partition 수와 consumer group 크기를 함께 봐야 한다.**
-- **`acks`, `retries`, `enable.idempotence`, `min.insync.replicas`는 따로가 아니라 한 묶음으로 설명해야 한다.**
+- **`acks`, `retries`, `enable.idempotence`, `min.insync.replicas`는 따로가 아니라 한 묶음으로 설명해야 한다. 3.0부터 `acks=all`과 idempotence가 기본값이다.**
+- **메타데이터는 ZooKeeper가 아니라 KRaft controller quorum이 관리하며, 4.0부터 ZooKeeper 모드는 제거되었다.**
+- **exactly-once는 transactional producer, offset을 포함한 transaction, `read_committed` 조합으로 Kafka 내부 구간에서 성립한다.**
 - **consumer는 offset commit과 rebalance를 이해하고 있어야 한다.**
 - **실무형 답변은 delivery semantics, lag, hot partition, ISR shrink까지 포함한다.**
 - **Kafka를 메시징 시스템 일반론으로만 답하면 약하고, 운영·복제·offset까지 들어가야 강해진다.**
@@ -223,8 +266,13 @@ Kafka를 설명할 때 `at-most-once`, `at-least-once`, `exactly-once`를 구분
 
 ## 참고 자료
 
-[^kafka-design]: [Apache Kafka Docs, "Design"](https://kafka.apache.org/41/design/design/)
-[^kafka-producer]: [Apache Kafka Docs, "Producer Configs"](https://kafka.apache.org/41/configuration/producer-configs/)
-[^kafka-consumer]: [Apache Kafka Javadoc, `KafkaConsumer`](https://kafka.apache.org/41/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html)
-[^kafka-rebalance]: [Apache Kafka Docs, "Consumer Rebalance Protocol"](https://kafka.apache.org/42/operations/consumer-rebalance-protocol/)
-[^kafka-broker]: [Apache Kafka Docs, "Broker Configs"](https://kafka.apache.org/41/configuration/broker-configs/)
+[^kafka-design]: [Apache Kafka Docs, "Design"](https://kafka.apache.org/44/design/design/)
+[^kafka-producer]: [Apache Kafka Docs, "Producer Configs"](https://kafka.apache.org/44/configuration/producer-configs/)
+[^kafka-consumer]: [Apache Kafka Javadoc, `KafkaConsumer`](https://kafka.apache.org/44/javadoc/org/apache/kafka/clients/consumer/KafkaConsumer.html)
+[^kafka-consumer-configs]: [Apache Kafka Docs, "Consumer Configs"](https://kafka.apache.org/44/configuration/consumer-configs/)
+[^kafka-rebalance]: [Apache Kafka Docs, "Consumer Rebalance Protocol"](https://kafka.apache.org/44/operations/consumer-rebalance-protocol/)
+[^kafka-broker]: [Apache Kafka Docs, "Broker Configs"](https://kafka.apache.org/44/configuration/broker-configs/)
+[^kafka-kraft]: [Apache Kafka Docs, "KRaft"](https://kafka.apache.org/44/operations/kraft/)
+[^kafka-30-upgrade]: [Apache Kafka Docs, "Upgrading to 3.0.0 — Notable changes"](https://kafka.apache.org/30/getting-started/upgrade/)
+[^kafka-40]: [Apache Kafka Blog, "Apache Kafka 4.0.0 Release Announcement"](https://kafka.apache.org/blog/2025/03/18/apache-kafka-4.0.0-release-announcement/)
+[^kafka-42]: [Apache Kafka Blog, "Apache Kafka 4.2.0 Release Announcement"](https://kafka.apache.org/blog/2026/02/17/apache-kafka-4.2.0-release-announcement/)

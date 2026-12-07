@@ -99,7 +99,7 @@ API Gateway 설정이나 Redis 명령 수준의 운영 상세는 [API Gateway와
 이 차이를 말하지 않으면  
 "초당 N건" 같은 숫자가 실제 사용자 경험이나 백엔드 보호 목표와 잘 안 맞을 수 있습니다.
 
-좋은 답변은 **짧은 피크는 흡수하되, 지속적 남용은 제한한다**는 식으로 정리하면 됩니다.
+한 문장으로는 **짧은 피크는 흡수하되, 지속적 남용은 제한한다**고 정리하면 됩니다.
 
 ---
 
@@ -116,8 +116,10 @@ API Gateway 설정이나 Redis 명령 수준의 운영 상세는 [API Gateway와
 
 `Retry-After`는 HTTP에서 재시도 시점을 알려 주는 표준 헤더입니다.[^rfc9110]
 
-좋은 답변은 "`429`를 줍니다"보다  
-**클라이언트가 복구 행동을 할 수 있게 계약을 만든다**는 쪽입니다.
+남은 허용량을 클라이언트에 미리 알려 주는 `RateLimit`, `RateLimit-Policy` 헤더는 IETF에서 표준화가 진행 중인 **초안**입니다.[^ratelimit-headers] 아직 RFC가 아니므로 면접에서는 "표준 초안이 있고, 그 전에는 서비스마다 `X-RateLimit-*` 같은 비표준 헤더를 써 왔다"고 구분해 말하는 편이 정확합니다.
+
+"`429`를 줍니다"에서 멈추지 말고  
+**클라이언트가 복구 행동을 할 수 있게 계약을 만든다**는 쪽으로 설명합니다.
 
 예를 들어:
 
@@ -140,17 +142,26 @@ API Gateway 설정이나 Redis 명령 수준의 운영 상세는 [API Gateway와
 
 면접에서는 보통 다음 정도로 정리하면 충분합니다.
 
-- **Fixed Window:** 가장 단순하지만 경계 효과가 큼
+- **Fixed Window:** 가장 단순하지만 경계 효과가 큼. 분당 100건 제한이면 0:59에 100건, 1:00에 100건을 보내 2초 사이에 200건, 즉 **최대 2배**까지 통과할 수 있음
 - **Sliding Window:** 더 공정하지만 비용이 더 듦
 - **Token Bucket:** burst 허용과 평균 제한을 함께 설명하기 좋음
+
+Token Bucket은 가장 자주 꼬리질문이 붙으므로 동작을 구체적으로 말할 수 있어야 합니다.
+
+- **용량 B:** 버킷에 쌓일 수 있는 최대 토큰 수. 한 번에 허용하는 burst 크기
+- **충전률 r:** 초당 채워지는 토큰 수. 장기 평균 허용 속도
+- **소모:** 요청마다 토큰 1개(비싼 요청은 여러 개)를 꺼내고, 토큰이 없으면 거절
+- **지연 충전:** 타이머로 토큰을 채우지 않고, 키마다 `남은 토큰 수`와 `마지막 갱신 시각`만 저장해 요청이 올 때 `경과 시간 × r`만큼 한꺼번에 채우되 용량 B를 넘지 않게 함. 그래서 키당 저장 비용이 작음
+
+Leaky Bucket과는 "Token Bucket은 쌓아 둔 토큰만큼 **burst를 허용**하고, Leaky Bucket은 큐에서 일정 속도로 내보내 **출력을 평탄하게** 만든다"로 대비하면 됩니다.
 
 Sliding Window도 구현 방식에 따라 결이 다릅니다.
 
 - **Sliding Window Log:** 요청 시각을 개별 기록해 더 정확하지만 저장 비용이 큼
 - **Sliding Window Counter:** 시간 구간별 카운터를 이용해 더 가볍지만 근사치가 될 수 있음
 
-즉, 좋은 답변은 알고리즘 이름을 나열하는 것이 아니라  
-**왜 이 워크로드에서 그 알고리즘을 택하는지**를 말하는 답변입니다.
+즉, 알고리즘 이름을 나열하기보다  
+**왜 이 워크로드에서 그 알고리즘을 택하는지**를 말해야 합니다.
 
 ---
 
@@ -168,7 +179,7 @@ Redis는 카운터와 만료 시간을 다루기 쉬워 레이트 리미팅에 �
 
 다만 분산 환경에서는 다음을 같이 봐야 합니다.
 
-- **원자성:** 카운터 증가와 TTL 설정이 함께 보장되는가
+- **원자성:** 카운터 증가와 TTL 설정이 함께 보장되는가. 여러 명령으로 나누면 인스턴스 사이에서 경합이 생기므로, 증가와 만료 설정을 Lua 스크립트처럼 한 번의 원자적 연산으로 묶어야 함
 - **키 설계:** `user_id:endpoint:window` 같은 기준 단위가 명확한가
 - **시간 기준:** 여러 인스턴스에서 윈도우 기준이 지나치게 어긋나지 않는가
 - **장애 정책:** 제한 저장소가 느리거나 죽었을 때 fail-open 할지 fail-closed 할지
@@ -201,7 +212,7 @@ Redis는 카운터와 만료 시간을 다루기 쉬워 레이트 리미팅에 �
 - **서비스:** 도메인별 세밀한 제한
 - **워커:** 외부 시스템 보호와 내부 폭주 완충
 
-즉, 좋은 답변은 "게이트웨이에서 합니다"보다  
+즉, "게이트웨이에서 합니다"보다  
 **어디에서 공통 보호를 하고, 어디에서 비즈니스 문맥 제한을 할지 나눈다**는 쪽입니다.
 
 관련 운영 배치는 [API Gateway와 Edge 패턴 (API Gateway and Edge Patterns)](../cloud/api-gateway-and-edge-patterns.md),  
@@ -248,7 +259,7 @@ tenant별 정책은 [멀티 테넌시 (Multi-Tenancy)](multi-tenancy.md)와 연�
 - **레이트 리미팅은 속도 제한 자체보다 보호 대상과 기준 단위를 먼저 정하는 문제입니다.**
 - **IP, 사용자, 토큰, tenant는 서로 다른 보호 목적을 가지므로 함께 조합하는 경우가 많습니다.**
 - **`429`와 `Retry-After`까지 설명하면 클라이언트 계약 관점이 살아납니다.**
-- **Fixed Window, Sliding Window, Token Bucket은 정확도와 비용의 선택지로 설명하는 편이 좋습니다.**
+- **Fixed Window, Sliding Window, Token Bucket은 정확도와 비용의 선택지로 설명하고, Token Bucket은 용량(burst)과 충전률(평균 속도) 두 숫자로 동작을 설명할 수 있어야 합니다.**
 - **분산 환경에서는 저장소 정확도, 원자성, 장애 시 동작을 함께 봐야 답변이 강해집니다.**
 
 ---
@@ -257,4 +268,5 @@ tenant별 정책은 [멀티 테넌시 (Multi-Tenancy)](multi-tenancy.md)와 연�
 
 [^rfc6585]: [RFC 6585, "Additional HTTP Status Codes"](https://www.rfc-editor.org/rfc/rfc6585)
 [^rfc9110]: [RFC 9110, "HTTP Semantics"](https://www.rfc-editor.org/rfc/rfc9110.html)
+[^ratelimit-headers]: [IETF Datatracker, "RateLimit header fields for HTTP" (Internet-Draft)](https://datatracker.ietf.org/doc/draft-ietf-httpapi-ratelimit-headers/)
 [^redis-incr]: [Redis Docs, `INCR` command and rate limiter pattern](https://redis.io/docs/latest/commands/incr/)
