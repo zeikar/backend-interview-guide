@@ -2,7 +2,7 @@
 title: 데이터베이스 트랜잭션과 일관성 (Database Transactions and Consistency)
 description: 트랜잭션, ACID, 격리 수준과 이상 현상(Lost Update, Write Skew 포함), 2PC와 Saga를 설명할 때 핵심이 되는 포인트를 정리했습니다.
 parent: 데이터베이스
-nav_order: 11
+nav_order: 9
 ---
 
 # 데이터베이스 트랜잭션과 일관성 (Database Transactions and Consistency)
@@ -163,7 +163,7 @@ Saga에서 면접관이 이어서 묻는 지점은 다음 세 가지입니다.
 
 - **격리가 없다:** 각 단계가 바로 커밋되므로 다른 요청이 중간 상태를 볼 수 있습니다. 주문을 `PENDING` 상태로 두고 확정 전에는 노출하지 않는 식으로 의미적 락(semantic lock)을 걸어 대응합니다.
 - **보상도 실패할 수 있다:** 결제 취소 API가 실패하면 재시도해야 하므로 보상 작업은 멱등해야 하고, 재시도가 계속 실패하면 수동 처리 큐로 넘깁니다.
-- **단계 전파는 안정적이어야 한다:** 로컬 커밋과 이벤트 발행을 함께 보장하려면 Outbox 패턴을 씁니다. 이 구현은 [분산 데이터 처리](distributed-data-processing.md), 재시도와 멱등 키 설계는 [멱등성과 재시도](../system-design/idempotency-and-retry.md) 문서에서 다룹니다.
+- **단계 전파는 안정적이어야 한다:** 로컬 커밋과 이벤트 발행을 함께 보장하려면 Outbox 패턴을 씁니다. 이 구현은 [분산 데이터 처리](../data-platform/distributed-data-processing.md), 재시도와 멱등 키 설계는 [멱등성과 재시도](../system-design/idempotency-and-retry.md) 문서에서 다룹니다.
 
 | **항목** | **2단계 커밋** | **Saga** |
 | --- | --- | --- |

@@ -1,8 +1,8 @@
 ---
 title: 마이크로서비스 운영 (Microservices in Practice)
 description: 서비스 디스커버리, 설정 관리, 배포 단위, 데이터 소유권, 분산 트레이싱처럼 마이크로서비스를 실제로 구현하고 운영할 때 필요한 장치를 백엔드 면접 관점에서 살펴봅니다.
-parent: 클라우드
-nav_order: 12
+parent: 클라우드와 인프라
+nav_order: 14
 ---
 
 # 마이크로서비스 운영 (Microservices in Practice)
@@ -136,7 +136,7 @@ DB 스키마도 같은 원리입니다. 컬럼을 먼저 추가하고, 코드를
 
 ### 이벤트 발행: Outbox
 
-"DB에 주문을 저장하고 이벤트를 발행한다"는 두 동작은 원자적이지 않습니다. 저장은 됐는데 발행이 실패하면 다른 서비스는 주문을 모릅니다. 그래서 이벤트를 같은 DB 트랜잭션에 outbox 테이블로 기록하고 별도 프로세스가 발행하는 **Transactional Outbox**를 씁니다. 발행은 at-least-once이므로 소비자는 멱등해야 합니다. 구현 상세는 [분산 데이터 처리](../database/distributed-data-processing.md#outbox-pattern), 멱등성 설계는 [멱등성과 재시도](../system-design/idempotency-and-retry.md) 문서를 참고합니다.
+"DB에 주문을 저장하고 이벤트를 발행한다"는 두 동작은 원자적이지 않습니다. 저장은 됐는데 발행이 실패하면 다른 서비스는 주문을 모릅니다. 그래서 이벤트를 같은 DB 트랜잭션에 outbox 테이블로 기록하고 별도 프로세스가 발행하는 **Transactional Outbox**를 씁니다. 발행은 at-least-once이므로 소비자는 멱등해야 합니다. 구현 상세는 [분산 데이터 처리](../data-platform/distributed-data-processing.md#outbox-pattern), 멱등성 설계는 [멱등성과 재시도](../system-design/idempotency-and-retry.md) 문서를 참고합니다.
 
 ### 서비스 간 조회
 

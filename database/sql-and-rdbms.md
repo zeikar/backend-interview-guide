@@ -2,7 +2,7 @@
 title: RDBMS와 SQL (RDBMS and SQL)
 description: RDBMS와 SQL의 기본 개념, 논리적 실행 순서, JOIN 종류, 정규형을 면접 관점에서 정리했습니다.
 parent: 데이터베이스
-nav_order: 8
+nav_order: 6
 ---
 
 # RDBMS와 SQL (RDBMS and SQL)

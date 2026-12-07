@@ -2,7 +2,7 @@
 title: 인증과 인가 (Authentication & Authorization)
 description: 세션과 토큰의 차이, OAuth 2.0 Authorization Code + PKCE, 브라우저 토큰 저장, 권한 판단 위치 등 인증·인가 설계 핵심을 다룹니다.
 parent: 시스템 디자인
-nav_order: 12
+nav_order: 19
 ---
 
 # 인증과 인가 (Authentication & Authorization)

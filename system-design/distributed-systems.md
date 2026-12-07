@@ -2,7 +2,7 @@
 title: 분산 시스템 (Distributed Systems)
 description: 부분 실패, CAP과 PACELC, 쿼럼과 합의(Raft), 분산 ID, 시계 문제 등 분산 시스템 면접 핵심 개념을 다룹니다.
 parent: 시스템 디자인
-nav_order: 16
+nav_order: 13
 ---
 
 # 분산 시스템 (Distributed Systems)

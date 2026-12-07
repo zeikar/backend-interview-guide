@@ -1,7 +1,7 @@
 ---
 title: Kubernetes
 description: Kubernetes 핵심 개념과 운영 포인트를 백엔드 면접 관점에서 살펴봅니다.
-parent: 클라우드
+parent: 클라우드와 인프라
 nav_order: 3
 ---
 

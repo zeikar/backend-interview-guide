@@ -11,7 +11,7 @@ permalink: /database/
 
 ## 소개
 
-대규모 트래픽을 처리하는 백엔드 데이터베이스 면접 질문들을 정리한 모음입니다.
+대규모 트래픽을 처리하는 백엔드 데이터베이스 면접 질문들을 정리한 모음입니다. OLTP와 OLAP, CDC 같은 데이터 이동과 분석 처리는 [데이터 플랫폼](../data-platform/README.md) 카테고리에서 다룹니다.
 
 ## 목차
 
@@ -19,8 +19,6 @@ permalink: /database/
 - [스키마 마이그레이션 (Schema Migration)](schema-migration.md)
 - [검색과 인덱싱 (Search and Indexing)](search-and-indexing.md)
 - [백업과 복구 (Backup and Recovery)](backup-and-recovery.md)
-- [분산 데이터 처리 (Distributed Data Processing)](distributed-data-processing.md)
-- [OLTP와 OLAP (OLTP vs OLAP)](oltp-vs-olap.md)
 - [PostgreSQL / MySQL](postgresql-mysql.md)
 - [RDBMS와 SQL (RDBMS and SQL)](sql-and-rdbms.md)
 - [데이터베이스 스케일링 (Database Scaling)](scaling.md)

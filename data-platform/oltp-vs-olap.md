@@ -1,8 +1,10 @@
 ---
 title: OLTP와 OLAP (OLTP vs OLAP)
 description: 서비스 트랜잭션 시스템과 분석 시스템의 차이, row store와 column store, warehouse와 lakehouse를 면접 관점에서 정리했습니다.
-parent: 데이터베이스
-nav_order: 6
+parent: 데이터 플랫폼
+nav_order: 1
+redirect_from:
+  - /database/oltp-vs-olap/
 ---
 
 # OLTP와 OLAP (OLTP vs OLAP)
@@ -39,7 +41,7 @@ nav_order: 6
 
 즉, 이 문서는  
 **데이터베이스를 어떤 질의 패턴과 저장 구조로 운영할지**를 설명합니다.  
-서비스 DB의 변경을 분석 시스템으로 옮기는 CDC와 Outbox는 [분산 데이터 처리 (Distributed Data Processing)](distributed-data-processing.md), 대용량 배치 처리 엔진은 [하둡 생태계 (Hadoop Ecosystem)](../cloud/hadoop-ecosystem.md), 실시간 집계 파이프라인은 [스트림 처리 (Stream Processing)](../cloud/stream-processing.md) 문서에서 다룹니다.
+서비스 DB의 변경을 분석 시스템으로 옮기는 CDC와 Outbox는 [분산 데이터 처리 (Distributed Data Processing)](distributed-data-processing.md), 대용량 배치 처리 엔진은 [하둡 생태계 (Hadoop Ecosystem)](hadoop-ecosystem.md), 실시간 집계 파이프라인은 [스트림 처리 (Stream Processing)](stream-processing.md) 문서에서 다룹니다.
 
 ---
 

@@ -2,7 +2,7 @@
 title: 복원력 패턴 (Resilience Patterns)
 description: 부분 실패를 전제로 timeout, retry, backoff, circuit breaker, bulkhead를 어떻게 설계할지 다룹니다.
 parent: 시스템 디자인
-nav_order: 17
+nav_order: 11
 ---
 
 # 복원력 패턴 (Resilience Patterns)

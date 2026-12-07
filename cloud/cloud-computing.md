@@ -1,7 +1,7 @@
 ---
 title: 클라우드 컴퓨팅 (Cloud Computing)
 description: IaaS, PaaS, SaaS 차이와 클라우드 컴퓨팅 기본 개념을 백엔드 관점에서 살펴봅니다.
-parent: 클라우드
+parent: 클라우드와 인프라
 nav_order: 1
 ---
 

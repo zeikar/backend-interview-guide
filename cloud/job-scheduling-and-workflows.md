@@ -1,8 +1,8 @@
 ---
 title: 작업 스케줄링과 워크플로우 (Job Scheduling and Workflows)
 description: 배치 작업 스케줄링, 재시도 전략, 워크플로우 오케스트레이션을 살펴봅니다.
-parent: 클라우드
-nav_order: 18
+parent: 클라우드와 인프라
+nav_order: 12
 ---
 
 # 작업 스케줄링과 워크플로우 (Job Scheduling and Workflows)
@@ -41,7 +41,7 @@ nav_order: 18
 
 분산 비동기 처리 관점은 [메시징 시스템 (Messaging System)](messaging-system.md),  
 배포 자동화 관점은 [배포 전략과 CI/CD (Deployment Strategies and CI/CD)](ci-cd-and-deployment.md),  
-Outbox·CDC 같은 데이터 전파 구현은 [분산 데이터 처리 (Distributed Data Processing)](../database/distributed-data-processing.md) 문서와 같이 보면 좋습니다.
+Outbox·CDC 같은 데이터 전파 구현은 [분산 데이터 처리 (Distributed Data Processing)](../data-platform/distributed-data-processing.md) 문서와 같이 보면 좋습니다.
 HTTP API, 워커, 메시지 소비자에서 재시도를 어디에 둘지와 멱등성 일반론은 [멱등성과 재시도 (Idempotency and Retry)](../system-design/idempotency-and-retry.md) 문서와 같이 보면 연결이 좋습니다.
 timeout, retry, circuit breaker를 한 세트의 복원력 패턴으로 설명하려면 [복원력 패턴 (Resilience Patterns)](../system-design/resilience-patterns.md) 문서와 함께 보면 좋습니다.
 
@@ -133,8 +133,8 @@ batch job은 보통 큰 데이터 집합을 한 번에 처리하는 작업입니
 이 경우에는 실행 시간, 처리량, 재시작 가능성까지 같이 봐야 합니다.
 
 데이터 플랫폼 관점에서 batch job을 더 넓게 설명하려면  
-[하둡 생태계 (Hadoop Ecosystem)](hadoop-ecosystem.md) 문서와 연결해 분산 저장/실행 계층을 같이 말할 수 있고,  
-실시간 집계와 event time, watermark까지 가면 [스트림 처리 (Stream Processing)](stream-processing.md) 문서와 이어집니다.
+[하둡 생태계 (Hadoop Ecosystem)](../data-platform/hadoop-ecosystem.md) 문서와 연결해 분산 저장/실행 계층을 같이 말할 수 있고,  
+실시간 집계와 event time, watermark까지 가면 [스트림 처리 (Stream Processing)](../data-platform/stream-processing.md) 문서와 이어집니다.
 
 ### Queue Worker
 
@@ -216,7 +216,7 @@ Temporal 같은 durable execution 엔진이 며칠짜리 워크플로우를 이�
 - 상태 전이 체크
 - 분산 락 또는 leader election
 
-핵심은 "한 번만 실행되게 막는다"에 더해 **중복 실행이 일어나도 결과가 망가지지 않게 설계한다**는 것입니다. 멱등성 구현 패턴은 [분산 데이터 처리 (Distributed Data Processing)](../database/distributed-data-processing.md#멱등성-구현-패턴) 문서에 있습니다.
+핵심은 "한 번만 실행되게 막는다"에 더해 **중복 실행이 일어나도 결과가 망가지지 않게 설계한다**는 것입니다. 멱등성 구현 패턴은 [분산 데이터 처리 (Distributed Data Processing)](../data-platform/distributed-data-processing.md#멱등성-구현-패턴) 문서에 있습니다.
 
 ---
 

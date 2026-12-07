@@ -1,8 +1,8 @@
 ---
 title: Kafka (Apache Kafka)
 description: Kafka의 파티션, ISR, KRaft, producer 기본값, consumer group, offset commit, exactly-once와 운영 포인트를 백엔드 면접 관점에서 정리했습니다.
-parent: 클라우드
-nav_order: 14
+parent: 클라우드와 인프라
+nav_order: 16
 ---
 
 # Kafka (Apache Kafka)
@@ -231,7 +231,7 @@ Kafka를 설명할 때 `at-most-once`, `at-least-once`, `exactly-once`를 구분
 
 이 보장은 **Kafka에서 읽어 Kafka로 쓰는 구간**에 한정됩니다. 외부 DB나 API로 내보내는 sink는 Kafka transaction에 참여하지 않으므로, 출력과 offset을 같은 DB transaction에 저장하거나 멱등 쓰기(unique key, upsert)로 중복을 흡수해야 합니다. Kafka Streams는 `processing.guarantee=exactly_once_v2` 설정으로 이 조합을 대신 구성해 줍니다.
 
-그래서 실무에서는 at-least-once를 기본으로 두고, 중요한 경로는 idempotency key, unique constraint, transactional outbox 같은 장치와 함께 설계합니다. 구현 패턴은 [분산 데이터 처리](../database/distributed-data-processing.md) 문서에서 다룹니다.
+그래서 실무에서는 at-least-once를 기본으로 두고, 중요한 경로는 idempotency key, unique constraint, transactional outbox 같은 장치와 함께 설계합니다. 구현 패턴은 [분산 데이터 처리](../data-platform/distributed-data-processing.md) 문서에서 다룹니다.
 
 즉, delivery semantics는 "메시지가 한 번만 오느냐"보다, **중복과 손실 중 무엇을 더 견딜지**의 설계 문제로 보는 편이 맞습니다.
 

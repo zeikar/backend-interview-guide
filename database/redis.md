@@ -2,7 +2,7 @@
 title: Redis
 description: Redis 자료구조, 단일 스레드 실행 모델, RDB/AOF 영속성, 분산 락과 운영 시 주의점을 살펴봅니다.
 parent: 데이터베이스
-nav_order: 14
+nav_order: 12
 ---
 
 # Redis

@@ -1,7 +1,7 @@
 ---
 title: 서버리스 (Serverless)
 description: 서버리스 실행 모델, 콜드 스타트, 운영 트레이드오프를 살펴봅니다.
-parent: 클라우드
+parent: 클라우드와 인프라
 nav_order: 4
 ---
 

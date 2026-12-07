@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://zeikar.github.io/backend-interview-guide/sitemap.xml
+Sitemap: https://zeikar.dev/backend-interview-guide/sitemap.xml

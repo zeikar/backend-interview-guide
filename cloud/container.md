@@ -1,7 +1,7 @@
 ---
 title: 컨테이너 (Container)
 description: 컨테이너 동작 원리, VM과의 차이, 이미지와 런타임 핵심 개념을 살펴봅니다.
-parent: 클라우드
+parent: 클라우드와 인프라
 nav_order: 2
 ---
 

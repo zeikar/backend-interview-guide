@@ -193,7 +193,7 @@ RDBMS 인덱스는 다음 문제에 매우 강합니다.
 즉, 검색 시스템은 결국  
 **eventual consistency를 어디까지 허용할 수 있는가**의 문제와 연결됩니다.
 
-분산 파이프라인과 멱등성은 [분산 데이터 처리 (Distributed Data Processing)](distributed-data-processing.md) 문서와 같이 보면 좋습니다.
+분산 파이프라인과 멱등성은 [분산 데이터 처리 (Distributed Data Processing)](../data-platform/distributed-data-processing.md) 문서와 같이 보면 좋습니다.
 
 ---
 

@@ -1,8 +1,8 @@
 ---
 title: 메시징 시스템 (Messaging System)
 description: 큐 기반과 로그 기반 메시징의 차이, Kafka·RabbitMQ·SQS 비교, 전달 보장과 백프레셔 등 메시징 시스템 운영 핵심을 다룹니다.
-parent: 클라우드
-nav_order: 13
+parent: 클라우드와 인프라
+nav_order: 15
 ---
 
 # 메시징 시스템 (Messaging System)
@@ -86,7 +86,7 @@ nav_order: 13
 - **핵심 포인트:** 메시지 단순 전달보다 "이벤트 로그 보존과 재소비"에 강합니다.
 
 이 문서는 메시징 패턴의 큰 그림에 집중합니다.  
-window, watermark, stateful processing, Spark/Flink 비교처럼 "이벤트를 받아 실제 계산을 지속적으로 수행하는 모델"은 [스트림 처리 (Stream Processing)](stream-processing.md) 문서와 같이 보면 경계가 더 분명합니다.
+window, watermark, stateful processing, Spark/Flink 비교처럼 "이벤트를 받아 실제 계산을 지속적으로 수행하는 모델"은 [스트림 처리 (Stream Processing)](../data-platform/stream-processing.md) 문서와 같이 보면 경계가 더 분명합니다.
 
 ---
 

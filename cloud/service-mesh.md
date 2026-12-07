@@ -1,8 +1,8 @@
 ---
 title: 서비스 메시 (Service Mesh)
 description: 사이드카와 사이드카리스(ambient) 데이터 플레인, mTLS 신원, 트래픽 제어와 관측성 등 서비스 메시의 역할과 도입 판단을 살펴봅니다.
-parent: 클라우드
-nav_order: 16
+parent: 클라우드와 인프라
+nav_order: 18
 ---
 
 # 서비스 메시 (Service Mesh)

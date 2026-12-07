@@ -1,8 +1,8 @@
 ---
 title: gRPC
 description: gRPC의 동작 방식, HTTP/2와 Protocol Buffers, 로드 밸런싱과 deadline 같은 서비스 간 통신 운영 포인트를 살펴봅니다.
-parent: 클라우드
-nav_order: 15
+parent: 클라우드와 인프라
+nav_order: 17
 ---
 
 # gRPC

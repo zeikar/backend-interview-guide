@@ -2,7 +2,7 @@
 title: PostgreSQL / MySQL
 description: PostgreSQL과 MySQL의 MVCC 구현, 저장 구조, 인덱스, 복제 운영 차이와 선택 포인트를 비교해 정리했습니다.
 parent: 데이터베이스
-nav_order: 7
+nav_order: 5
 ---
 
 # PostgreSQL / MySQL

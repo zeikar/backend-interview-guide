@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This repository is a Korean backend interview guide organized as Markdown content under `database/`, `cloud/`, `programming/`, and `system-design/`.
+This repository is a Korean backend interview guide organized as Markdown content under `database/`, `data-platform/`, `cloud/`, `programming/`, and `system-design/`.
 
 `.codex/` may point to `.claude/`. Treat them as the same local guidance set for this project.
 
@@ -38,6 +38,7 @@ When scanning multiple documents (listing, comparing, or validating), read only 
 ## Category Boundary Rules
 
 - Do not reorganize directories only because similar keywords appear in multiple categories.
+- When a document does move to another category, keep its old URL alive with `redirect_from` in the front matter (`jekyll-redirect-from` is enabled), and rewrite every relative link that pointed to it.
 - Keep overlapping topics when the interview angle is different, and make that angle explicit near the top of the document.
 - Treat `system-design/` as the design-decision layer: why, when, and what tradeoff to choose.
 - Treat `database/`, `cloud/`, and other domain categories as the implementation/operations layer: how to build it, what to operate, and what can go wrong.

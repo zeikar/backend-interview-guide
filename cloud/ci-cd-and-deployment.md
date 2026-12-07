@@ -1,8 +1,8 @@
 ---
 title: 배포 전략과 CI/CD (Deployment Strategies and CI/CD)
 description: CI/CD 파이프라인, 배포 전략, 롤백까지 운영 안전성을 높이는 방법을 다룹니다.
-parent: 클라우드
-nav_order: 5
+parent: 클라우드와 인프라
+nav_order: 7
 ---
 
 # 배포 전략과 CI/CD (Deployment Strategies and CI/CD)

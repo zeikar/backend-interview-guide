@@ -1,7 +1,7 @@
 ---
 title: 오토스케일링과 용량 계획 (Autoscaling and Capacity Planning)
 description: 오토스케일링 기준, 병목 지표, 용량 계획을 면접에서 어떻게 설명할지 다룹니다.
-parent: 클라우드
+parent: 클라우드와 인프라
 nav_order: 9
 ---
 

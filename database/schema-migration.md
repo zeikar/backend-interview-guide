@@ -173,7 +173,7 @@ nav_order: 2
 면접에서는 dual write를 가볍게 말하기보다  
 **가능하면 짧게 가져가고, 최종 기준(source of truth)을 분명히 둔다**고 설명하는 편이 좋습니다.
 
-관련된 중복 처리와 멱등성은 [분산 데이터 처리 (Distributed Data Processing)](distributed-data-processing.md) 문서와도 연결됩니다.
+관련된 중복 처리와 멱등성은 [분산 데이터 처리 (Distributed Data Processing)](../data-platform/distributed-data-processing.md) 문서와도 연결됩니다.
 
 ---
 

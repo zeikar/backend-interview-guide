@@ -1,7 +1,7 @@
 ---
 title: 장애 대응과 DR (Disaster Recovery)
 description: DR 전략, RTO/RPO, 멀티 리전 대응 등 장애 복구 면접 핵심을 다룹니다.
-parent: 클라우드
+parent: 클라우드와 인프라
 nav_order: 10
 ---
 

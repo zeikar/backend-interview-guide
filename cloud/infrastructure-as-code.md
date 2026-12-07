@@ -1,8 +1,8 @@
 ---
 title: IaC (Infrastructure as Code)
 description: IaC의 목적, 선언형 관리, 변경 추적과 운영 자동화를 다룹니다.
-parent: 클라우드
-nav_order: 6
+parent: 클라우드와 인프라
+nav_order: 8
 ---
 
 # IaC (Infrastructure as Code)

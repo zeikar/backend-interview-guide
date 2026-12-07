@@ -2,7 +2,7 @@
 title: 데이터베이스 동시성 제어와 락 (Concurrency Control and Locking)
 description: 동시성 제어, 잠금 전략, 데드락, 중복 방지 패턴을 데이터베이스 면접 관점에서 정리했습니다.
 parent: 데이터베이스
-nav_order: 12
+nav_order: 10
 ---
 
 # 데이터베이스 동시성 제어와 락 (Concurrency Control and Locking)
@@ -31,7 +31,7 @@ nav_order: 12
 
 동시 요청이 같은 데이터를 동시에 바꾸는 상황은 백엔드 면접에서 자주 나옵니다. 재고 차감, 예약, 포인트 차감, 중복 결제 방지 같은 문제는 단순히 SQL을 잘 쓰는지보다 **무결성을 어떻게 지킬지**를 보려는 질문입니다.
 
-이 문서는 단일 데이터베이스 안에서의 동시성 제어에 초점을 둡니다. 트랜잭션 경계와 격리 수준은 [데이터베이스 트랜잭션과 일관성](transaction.md), 서비스 경계를 넘는 전파는 [분산 데이터 처리](distributed-data-processing.md), 여러 노드의 실패 모델은 [분산 시스템](../system-design/distributed-systems.md) 문서와 같이 보면 좋습니다. 애플리케이션 프로세스 안의 스레드, 뮤텍스, 데드락처럼 메모리 수준의 동시성은 [동시성 (Concurrency)](../programming/concurrency.md) 문서가 다룹니다. 이 문서는 그와 달리 **여러 애플리케이션 인스턴스가 같은 DB 행을 두고 경쟁하는 상황**을 봅니다.
+이 문서는 단일 데이터베이스 안에서의 동시성 제어에 초점을 둡니다. 트랜잭션 경계와 격리 수준은 [데이터베이스 트랜잭션과 일관성](transaction.md), 서비스 경계를 넘는 전파는 [분산 데이터 처리](../data-platform/distributed-data-processing.md), 여러 노드의 실패 모델은 [분산 시스템](../system-design/distributed-systems.md) 문서와 같이 보면 좋습니다. 애플리케이션 프로세스 안의 스레드, 뮤텍스, 데드락처럼 메모리 수준의 동시성은 [동시성 (Concurrency)](../programming/concurrency.md) 문서가 다룹니다. 이 문서는 그와 달리 **여러 애플리케이션 인스턴스가 같은 DB 행을 두고 경쟁하는 상황**을 봅니다.
 
 면접관은 보통 다음을 같이 확인합니다.
 
@@ -279,7 +279,7 @@ WHERE sku = 'A123'
 | 남은 수량 차감 | 조건부 UPDATE | 한 문장이 행 락과 조건 검사를 함께 처리한다 |
 | 자원 단위 동시성 제어 | Advisory Lock | 행으로 표현되지 않는 비즈니스 키를 잠글 수 있다 |
 
-예약과 결제처럼 외부 시스템이 끼는 경우에는 락을 길게 잡지 않는 쪽이 보통 낫습니다. 이 경계는 [분산 데이터 처리](distributed-data-processing.md)에서 다루는 전파와 멱등성, 그리고 [분산 시스템](../system-design/distributed-systems.md)에서 다루는 실패 모델과 이어집니다.
+예약과 결제처럼 외부 시스템이 끼는 경우에는 락을 길게 잡지 않는 쪽이 보통 낫습니다. 이 경계는 [분산 데이터 처리](../data-platform/distributed-data-processing.md)에서 다루는 전파와 멱등성, 그리고 [분산 시스템](../system-design/distributed-systems.md)에서 다루는 실패 모델과 이어집니다.
 
 ---
 
@@ -292,7 +292,7 @@ DB 락은 강력하지만 범위가 한정돼 있습니다.
 - **분산 환경 전체를 묶지 못함:** DB 락은 한 데이터베이스 안에서만 유효합니다. 여러 저장소에 걸쳐 Redis 같은 분산 락을 쓰면, 락 만료(lease) 후 GC 멈춤 등으로 뒤늦게 쓰는 클라이언트를 막기 위해 fencing token 같은 장치가 추가로 필요합니다.
 - **모든 규칙이 row로 표현되지는 않음:** 어떤 불변식은 `UNIQUE` 나 별도 워커 큐가 더 적합합니다.
 
-그래서 락은 "문제의 일부"를 푸는 도구로 보는 편이 맞습니다. 트랜잭션으로 묶을 수 없는 외부 효과가 있으면, 멱등성이나 Outbox 같은 패턴을 함께 봐야 합니다. 이 부분은 [데이터베이스 트랜잭션과 일관성](transaction.md)과 [분산 데이터 처리](distributed-data-processing.md) 문서에서 이어서 설명합니다.
+그래서 락은 "문제의 일부"를 푸는 도구로 보는 편이 맞습니다. 트랜잭션으로 묶을 수 없는 외부 효과가 있으면, 멱등성이나 Outbox 같은 패턴을 함께 봐야 합니다. 이 부분은 [데이터베이스 트랜잭션과 일관성](transaction.md)과 [분산 데이터 처리](../data-platform/distributed-data-processing.md) 문서에서 이어서 설명합니다.
 
 ---
 

@@ -1,8 +1,10 @@
 ---
 title: 분산 데이터 처리 (Distributed Data Processing)
 description: Outbox, CDC, 멱등 소비, 순서 보장처럼 DB 변경을 메시지 브로커와 다른 저장소로 안전하게 전파할 때의 핵심 포인트를 정리했습니다.
-parent: 데이터베이스
-nav_order: 5
+parent: 데이터 플랫폼
+nav_order: 2
+redirect_from:
+  - /database/distributed-data-processing/
 ---
 
 # 분산 데이터 처리 (Distributed Data Processing)
@@ -43,10 +45,10 @@ nav_order: 5
 
 이 문서는 **DB 변경을 외부로 전파하는 구현 방법(Outbox, CDC, 멱등 소비)** 에 집중합니다. 이름이 비슷한 다른 주제는 다음 문서에서 다룹니다.
 
-- **2PC, Saga 같은 분산 트랜잭션:** [데이터베이스 트랜잭션과 일관성](transaction.md)
-- **Spark, MapReduce 같은 대용량 배치 처리:** [하둡 생태계 (Hadoop Ecosystem)](../cloud/hadoop-ecosystem.md)
-- **Flink, Kafka Streams 같은 스트림 처리 엔진:** [스트림 처리 (Stream Processing)](../cloud/stream-processing.md)
-- **복구 관점:** [백업과 복구 (Backup and Recovery)](backup-and-recovery.md)
+- **2PC, Saga 같은 분산 트랜잭션:** [데이터베이스 트랜잭션과 일관성](../database/transaction.md)
+- **Spark, MapReduce 같은 대용량 배치 처리:** [하둡 생태계 (Hadoop Ecosystem)](hadoop-ecosystem.md)
+- **Flink, Kafka Streams 같은 스트림 처리 엔진:** [스트림 처리 (Stream Processing)](stream-processing.md)
+- **복구 관점:** [백업과 복구 (Backup and Recovery)](../database/backup-and-recovery.md)
 
 ---
 
@@ -137,7 +139,7 @@ CDC는 보통 **DB 변경 로그(WAL, binlog)를 읽는 방식**으로 설명합
 - 다른 서비스로의 비동기 데이터 전파
 
 여기서 데이터 웨어하우스, lake, 실시간 분석 저장소가 왜 필요한지는  
-[OLTP와 OLAP (OLTP vs OLAP)](oltp-vs-olap.md) 문서와 같이 보면 서비스 트랜잭션 시스템과 분석 시스템의 경계가 더 선명해집니다. CDC 이벤트를 받아 집계·조인하는 처리 계층은 [스트림 처리 (Stream Processing)](../cloud/stream-processing.md) 문서와 연결됩니다.
+[OLTP와 OLAP (OLTP vs OLAP)](oltp-vs-olap.md) 문서와 같이 보면 서비스 트랜잭션 시스템과 분석 시스템의 경계가 더 선명해집니다. CDC 이벤트를 받아 집계·조인하는 처리 계층은 [스트림 처리 (Stream Processing)](stream-processing.md) 문서와 연결됩니다.
 
 CDC의 장점과 주의점은 다음과 같습니다.
 
@@ -180,7 +182,7 @@ LIMIT 100
 FOR UPDATE SKIP LOCKED;
 ```
 
-다른 워커가 잠근 row는 건너뛰므로 대기 없이 일을 나눠 가질 수 있습니다. 대신 같은 aggregate의 이벤트가 서로 다른 워커로 흩어져 발행 순서가 바뀔 수 있으므로, 순서가 중요하면 aggregate 단위로 워커를 나누거나 [순서 보장](#순서-보장과-재처리)에서 설명할 버전 비교를 함께 씁니다. 락 옵션의 트레이드오프는 [데이터베이스 동시성 제어와 락](concurrency-control-and-locking.md#locking-read) 문서를 참고합니다.
+다른 워커가 잠근 row는 건너뛰므로 대기 없이 일을 나눠 가질 수 있습니다. 대신 같은 aggregate의 이벤트가 서로 다른 워커로 흩어져 발행 순서가 바뀔 수 있으므로, 순서가 중요하면 aggregate 단위로 워커를 나누거나 [순서 보장](#순서-보장과-재처리)에서 설명할 버전 비교를 함께 씁니다. 락 옵션의 트레이드오프는 [데이터베이스 동시성 제어와 락](../database/concurrency-control-and-locking.md#locking-read) 문서를 참고합니다.
 
 ### Log-Based CDC
 
@@ -334,7 +336,7 @@ Kafka를 쓴다면 구체적인 답은 두 가지입니다.
 "재시도합니다"에서 멈추지 말고  
 **재시도, 격리, 재처리, 추적 가능성까지 운영 체계로 설명합니다.**
 
-복구 훈련과 운영 절차는 [백업과 복구 (Backup and Recovery)](backup-and-recovery.md) 문서와 연결해서 보면 좋습니다.
+복구 훈련과 운영 절차는 [백업과 복구 (Backup and Recovery)](../database/backup-and-recovery.md) 문서와 연결해서 보면 좋습니다.
 
 ---
 

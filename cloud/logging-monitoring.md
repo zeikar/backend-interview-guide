@@ -1,8 +1,8 @@
 ---
 title: 로깅 및 모니터링 (Logging & Monitoring)
 description: Prometheus pull 모델과 메트릭 타입, histogram 기반 p99, Alertmanager, 로그 파이프라인, 트레이스 샘플링처럼 관측성 파이프라인을 구현하고 운영하는 방법을 다룹니다.
-parent: 클라우드
-nav_order: 17
+parent: 클라우드와 인프라
+nav_order: 11
 ---
 
 # 로깅 및 모니터링 (Logging & Monitoring)

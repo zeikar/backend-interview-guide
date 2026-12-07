@@ -1,8 +1,8 @@
 ---
 title: 클라우드 보안 (Cloud Security)
 description: IAM, 네트워크 분리, 비밀 관리 등 클라우드 보안 면접 핵심을 다룹니다.
-parent: 클라우드
-nav_order: 7
+parent: 클라우드와 인프라
+nav_order: 6
 ---
 
 # 클라우드 보안 (Cloud Security)

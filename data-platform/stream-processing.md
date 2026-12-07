@@ -1,8 +1,10 @@
 ---
 title: 스트림 처리 (Stream Processing)
 description: 배치와 스트림의 차이, event time, watermark, 체크포인트와 exactly-once, Spark·Flink·Kafka Streams 비교를 면접 관점에서 정리했습니다.
-parent: 클라우드
-nav_order: 20
+parent: 데이터 플랫폼
+nav_order: 4
+redirect_from:
+  - /cloud/stream-processing/
 ---
 
 # 스트림 처리 (Stream Processing)
@@ -36,7 +38,7 @@ nav_order: 20
 - **도구 선택:** Kafka consumer면 충분한지, Kafka Streams나 Flink 같은 엔진이 필요한지 판단할 수 있는가
 
 이 문서는 **분산 처리 엔진과 운영 모델**에 초점을 둡니다.  
-메시징 일반론은 [메시징 시스템 (Messaging System)](messaging-system.md), Kafka 심화는 [Kafka (Apache Kafka)](kafka.md), 운영 DB의 변경을 이벤트로 흘려보내는 CDC와 Outbox는 [분산 데이터 처리 (Distributed Data Processing)](../database/distributed-data-processing.md) 문서와 같이 보면 좋습니다.
+메시징 일반론은 [메시징 시스템 (Messaging System)](../cloud/messaging-system.md), Kafka 심화는 [Kafka (Apache Kafka)](../cloud/kafka.md), 운영 DB의 변경을 이벤트로 흘려보내는 CDC와 Outbox는 [분산 데이터 처리 (Distributed Data Processing)](distributed-data-processing.md) 문서와 같이 보면 좋습니다.
 
 ---
 
@@ -251,7 +253,7 @@ Kafka Streams는 producer·consumer 라이브러리 위에 만든 라이브러�
 
 실무형 답변은 엔진 이름보다 **운영에서 어떤 지표와 실패 모델을 볼 것인가**까지 들어갑니다.
 
-배치와 워크플로우 오케스트레이션은 [작업 스케줄링과 워크플로우 (Job Scheduling and Workflows)](job-scheduling-and-workflows.md) 문서와 연결해 설명하면 좋습니다.
+배치와 워크플로우 오케스트레이션은 [작업 스케줄링과 워크플로우 (Job Scheduling and Workflows)](../cloud/job-scheduling-and-workflows.md) 문서와 연결해 설명하면 좋습니다.
 
 ---
 
