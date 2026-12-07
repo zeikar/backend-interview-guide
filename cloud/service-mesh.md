@@ -1,6 +1,6 @@
 ---
 title: 서비스 메시 (Service Mesh)
-description: 사이드카와 사이드카리스(ambient) 데이터 플레인, mTLS 신원, 트래픽 제어와 관측성 등 서비스 메시의 역할과 도입 판단을 살펴봅니다.
+description: 서비스 메시 면접 질문인 사이드카 오버헤드와 Istio ambient 모델, mTLS 서비스 신원 발급, API Gateway와의 차이, 도입을 판단하는 신호를 차례로 다룹니다.
 parent: 클라우드와 인프라
 nav_order: 18
 ---

@@ -1,6 +1,6 @@
 ---
 title: 테스트와 품질 (Testing & Quality)
-description: 테스트 전략, 품질 관리, 유지보수 가능한 코드 기준을 면접 관점에서 다룹니다.
+description: 단위, 통합, 계약 테스트 비교와 Stub, Fake, Mock 구분, 테스트 피라미드와 커버리지의 한계, 플레이크 테스트 대응까지 테스트 면접 질문을 짚어 봅니다.
 parent: 프로그래밍
 nav_order: 7
 ---

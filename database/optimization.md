@@ -1,6 +1,6 @@
 ---
 title: 데이터베이스 최적화 (Database Optimization)
-description: 인덱스, 실행 계획, 병목 분석처럼 데이터베이스 최적화에서 자주 나오는 핵심 포인트를 정리했습니다.
+description: DB 최적화 면접에서 자주 나오는 실행 계획 확인, 복합 인덱스 컬럼 순서, 커버링 인덱스, OFFSET 대신 keyset 페이지네이션, N+1 문제 해결을 다룹니다.
 parent: 데이터베이스
 nav_order: 8
 ---

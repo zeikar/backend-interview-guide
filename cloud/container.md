@@ -1,6 +1,6 @@
 ---
 title: 컨테이너 (Container)
-description: 컨테이너 동작 원리, VM과의 차이, 이미지와 런타임 핵심 개념을 살펴봅니다.
+description: 컨테이너가 작은 VM이 아닌 이유를 namespaces와 cgroups로 설명하고, Docker와 containerd, runc의 관계와 PID 1 시그널 문제까지 컨테이너 면접 질문으로 다룹니다.
 parent: 클라우드와 인프라
 nav_order: 2
 ---

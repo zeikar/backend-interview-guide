@@ -25,3 +25,36 @@
 }
 </script>
 {% endif %}
+
+{% if page.parent or page.has_children %}
+{% assign crumb_parent = nil %}
+{% if page.parent %}{% assign crumb_parent = site.pages | where: "title", page.parent | where: "has_children", true | first %}{% endif %}
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {
+      "@type": "ListItem",
+      "position": 1,
+      "name": "{{ site.title | escape }}",
+      "item": "{{ '/' | absolute_url }}"
+    },
+    {% if crumb_parent %}
+    {
+      "@type": "ListItem",
+      "position": 2,
+      "name": "{{ crumb_parent.title | escape }}",
+      "item": "{{ crumb_parent.url | absolute_url }}"
+    },
+    {% endif %}
+    {
+      "@type": "ListItem",
+      "position": {% if crumb_parent %}3{% else %}2{% endif %},
+      "name": "{{ page.title | escape }}",
+      "item": "{{ page.url | absolute_url }}"
+    }
+  ]
+}
+</script>
+{% endif %}

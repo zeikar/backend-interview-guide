@@ -1,6 +1,6 @@
 ---
 title: 배포 전략과 CI/CD (Deployment Strategies and CI/CD)
-description: CI/CD 파이프라인, 배포 전략, 롤백까지 운영 안전성을 높이는 방법을 다룹니다.
+description: Rolling, Blue-Green, Canary 배포 전략을 비교하고, 코드만 되돌려서는 끝나지 않는 롤백 경로와 DORA 지표까지 CI/CD 면접 질문에 맞춰 설명합니다.
 parent: 클라우드와 인프라
 nav_order: 7
 ---

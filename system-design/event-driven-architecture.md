@@ -1,6 +1,6 @@
 ---
 title: 메시징 및 이벤트 기반 아키텍처 (Event-Driven Architecture)
-description: 비동기 흐름, 큐와 스트림 선택, Outbox와 Saga로 지키는 데이터 일관성 등 이벤트 기반 아키텍처의 장단점을 살펴봅니다.
+description: 메시지 큐와 이벤트 스트림 선택, Dual Write 문제를 푸는 Transactional Outbox, Saga의 코레오그래피와 오케스트레이션을 이벤트 기반 아키텍처 면접 관점에서 비교합니다.
 parent: 시스템 디자인
 nav_order: 18
 ---

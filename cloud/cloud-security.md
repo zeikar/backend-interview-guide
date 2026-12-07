@@ -1,6 +1,6 @@
 ---
 title: 클라우드 보안 (Cloud Security)
-description: IAM, 네트워크 분리, 비밀 관리 등 클라우드 보안 면접 핵심을 다룹니다.
+description: 클라우드 보안 면접에서 자주 묻는 IAM 최소 권한, 장기 키 없이 OIDC로 받는 CI 자격 증명, KMS 봉투 암호화와 secret 교체 절차를 운영 관점으로 설명합니다.
 parent: 클라우드와 인프라
 nav_order: 6
 ---

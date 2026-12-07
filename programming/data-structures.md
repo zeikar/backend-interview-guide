@@ -1,6 +1,6 @@
 ---
 title: 자료구조 (Data Structures)
-description: 배열, 해시, 트리, 힙 등 대표 자료구조의 특성과 선택 기준을 살펴봅니다.
+description: 해시 테이블이 평균 O(1)이지만 최악 O(n)인 이유, 배열과 연결 리스트 비교, DB 인덱스가 B+Tree를 쓰는 이유를 자료구조 면접 답변 흐름으로 풀어 봅니다.
 parent: 프로그래밍
 nav_order: 4
 ---

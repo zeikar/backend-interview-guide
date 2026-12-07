@@ -1,6 +1,6 @@
 ---
 title: API 설계 (API Design)
-description: 리소스 모델링, 버전 전략, 오류 응답 등 API 설계 원칙을 다룹니다.
+description: REST, GraphQL, gRPC를 언제 고를지 비교하고, 버전 관리 전략, 오류 응답과 멱등성, cursor 페이지네이션까지 API 설계 면접에서 묻는 기준을 설명합니다.
 parent: 시스템 디자인
 nav_order: 14
 ---

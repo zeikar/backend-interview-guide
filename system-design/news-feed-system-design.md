@@ -1,6 +1,6 @@
 ---
 title: 뉴스 피드 시스템 설계 예시 (News Feed System Design Example)
-description: 뉴스 피드 문제를 기준으로 fan-out, 타임라인 저장, 캐시, celebrity 대응을 어떻게 설명할지 다룹니다.
+description: 뉴스 피드 시스템 설계 면접에서 fan-out on write와 on read를 비교하고, celebrity를 hybrid로 처리하는 방법과 타임라인 저장, cursor 페이지네이션을 짚습니다.
 parent: 시스템 디자인
 nav_order: 4
 ---

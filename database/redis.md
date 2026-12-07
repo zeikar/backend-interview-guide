@@ -1,6 +1,6 @@
 ---
 title: Redis
-description: Redis 자료구조, 단일 스레드 실행 모델, RDB/AOF 영속성, 분산 락과 운영 시 주의점을 살펴봅니다.
+description: Redis 면접 질문인 단일 스레드인데 빠른 이유, RDB와 AOF 영속성 차이, MULTI/EXEC 트랜잭션의 한계, 분산 락이 만료될 때의 문제와 fencing token을 다룹니다.
 parent: 데이터베이스
 nav_order: 12
 ---

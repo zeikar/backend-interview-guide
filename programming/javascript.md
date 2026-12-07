@@ -1,6 +1,6 @@
 ---
 title: JavaScript
-description: 비동기 모델, 실행 환경, 핵심 문법 등 JavaScript 면접 포인트를 다룹니다.
+description: JavaScript 면접의 싱글 스레드 비동기 처리, Node.js 이벤트 루프 단계와 nextTick, Promise 실행 순서, libuv 스레드 풀이 파일 I/O를 맡는 이유를 다룹니다.
 parent: 프로그래밍
 nav_order: 1
 ---

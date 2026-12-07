@@ -1,6 +1,6 @@
 ---
 title: NoSQL 데이터베이스 (NoSQL Databases)
-description: NoSQL 계열의 종류, 장단점, 언제 관계형 데이터베이스 대신 고려할지 핵심 포인트를 정리했습니다.
+description: 문서형, 키-값, 컬럼 패밀리, 그래프 DB의 차이와 LSM-tree가 쓰기에 강한 이유, RDBMS 대신 NoSQL을 고르는 기준을 NoSQL 면접 질문에 맞춰 비교합니다.
 parent: 데이터베이스
 nav_order: 13
 ---

@@ -1,6 +1,6 @@
 ---
 title: IaC (Infrastructure as Code)
-description: IaC의 목적, 선언형 관리, 변경 추적과 운영 자동화를 다룹니다.
+description: IaC 면접에서 도구 경험 다음으로 묻는 state 잠금과 평문 비밀 문제, drift 감지, plan 리뷰 흐름, Terraform과 CloudFormation 선택 기준을 설명합니다.
 parent: 클라우드와 인프라
 nav_order: 8
 ---

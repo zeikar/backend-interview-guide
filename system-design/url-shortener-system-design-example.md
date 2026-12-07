@@ -1,6 +1,6 @@
 ---
 title: URL 단축기 시스템 설계 예시 (URL Shortener System Design Example)
-description: URL 단축기 문제를 기준으로 요구사항 정리, 규모 추정 계산, 키 길이와 리다이렉트 코드 선택, 트레이드오프 설명 흐름을 보여줍니다.
+description: URL 단축기 시스템 설계 면접 예시입니다. QPS와 저장량 계산, Base62 키 길이 결정, 301과 302 리다이렉트 선택, 키 충돌과 핫 URL 꼬리질문까지 답변 흐름으로 보여 줍니다.
 parent: 시스템 디자인
 nav_order: 3
 ---

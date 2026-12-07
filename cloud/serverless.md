@@ -1,6 +1,6 @@
 ---
 title: 서버리스 (Serverless)
-description: 서버리스 실행 모델, 콜드 스타트, 운영 트레이드오프를 살펴봅니다.
+description: 서버리스 면접에서 가장 자주 나오는 콜드 스타트의 원인과 완화책, Lambda 동시성 한도와 뒤쪽 DB 병목, 호출 방식별 중복 이벤트와 멱등성을 다룹니다.
 parent: 클라우드와 인프라
 nav_order: 4
 ---

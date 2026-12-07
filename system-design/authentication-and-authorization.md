@@ -1,6 +1,6 @@
 ---
 title: 인증과 인가 (Authentication & Authorization)
-description: 세션과 토큰의 차이, OAuth 2.0 Authorization Code + PKCE, 브라우저 토큰 저장, 권한 판단 위치 등 인증·인가 설계 핵심을 다룹니다.
+description: 세션과 JWT 비교, OAuth 2.0 Authorization Code와 PKCE 흐름, 브라우저 토큰 저장 위치, RBAC와 ABAC, ReBAC 선택까지 인증과 인가 면접 질문을 풀어 봅니다.
 parent: 시스템 디자인
 nav_order: 19
 ---

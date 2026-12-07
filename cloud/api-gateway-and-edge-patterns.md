@@ -1,6 +1,6 @@
 ---
 title: API Gateway와 Edge 패턴 (API Gateway and Edge Patterns)
-description: API Gateway의 역할, 공통 처리 책임, 서비스 경계 설계를 살펴봅니다.
+description: API Gateway 면접 질문에 나오는 인증과 인가를 나누는 위치, 레이트 리밋 카운터를 둘 곳, 서비스 메시와의 north-south, east-west 차이를 설명합니다.
 parent: 클라우드와 인프라
 nav_order: 13
 ---

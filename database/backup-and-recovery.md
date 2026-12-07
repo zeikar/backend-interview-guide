@@ -1,6 +1,6 @@
 ---
 title: 백업과 복구 (Backup and Recovery)
-description: 백업 전략, RPO/RTO, PITR 등 장애 복원에서 면접에 자주 나오는 핵심을 다룹니다.
+description: 논리 백업과 물리 백업 차이, PITR에 로그 보존이 필요한 이유, RPO와 RTO, replica가 백업을 대체하지 못하는 이유를 백업과 복구 면접 답변 흐름으로 설명합니다.
 parent: 데이터베이스
 nav_order: 4
 ---

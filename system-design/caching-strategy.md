@@ -1,6 +1,6 @@
 ---
 title: 캐싱 전략 (Caching Strategy)
-description: 어떤 데이터를 어디에 캐시하고, 어떤 트레이드오프를 함께 설명해야 하는지 다룹니다.
+description: 캐싱 전략 면접에서 자주 묻는 Cache-Aside와 Write-Through 선택, 갱신 대신 삭제로 무효화하는 이유, 캐시 스탬피드와 핫 키 대응을 설계 관점에서 비교합니다.
 parent: 시스템 디자인
 nav_order: 7
 ---

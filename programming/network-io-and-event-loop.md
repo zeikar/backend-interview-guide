@@ -1,6 +1,6 @@
 ---
 title: 네트워크 I/O와 이벤트 루프 (Network I/O and Event Loop)
-description: 논블로킹 I/O, 이벤트 루프, 백프레셔 등 네트워크 처리 핵심을 다룹니다.
+description: select와 epoll의 차이, 동기와 비동기, 블로킹과 논블로킹 구분, 이벤트 루프와 요청당 스레드 모델 비교를 네트워크 I/O 면접 답변 흐름으로 설명합니다.
 parent: 프로그래밍
 nav_order: 10
 ---

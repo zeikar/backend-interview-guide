@@ -1,6 +1,6 @@
 ---
 title: Kafka (Apache Kafka)
-description: Kafka의 파티션, ISR, KRaft, producer 기본값, consumer group, offset commit, exactly-once와 운영 포인트를 백엔드 면접 관점에서 정리했습니다.
+description: Kafka 면접 질문에 자주 나오는 partition과 순서 보장, acks와 min.insync.replicas, rebalance, exactly-once 성립 조건을 다룹니다.
 parent: 클라우드와 인프라
 nav_order: 16
 ---

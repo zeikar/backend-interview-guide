@@ -1,6 +1,6 @@
 ---
 title: 복원력 패턴 (Resilience Patterns)
-description: 부분 실패를 전제로 timeout, retry, backoff, circuit breaker, bulkhead를 어떻게 설계할지 다룹니다.
+description: 재시도해도 되는 실패와 아닌 실패, timeout budget, backoff와 jitter, circuit breaker와 bulkhead를 복원력 패턴 면접 질문 흐름으로 설명합니다.
 parent: 시스템 디자인
 nav_order: 11
 ---

@@ -1,6 +1,6 @@
 ---
 title: 캐싱 (Caching)
-description: 캐싱 패턴, TTL, 무효화와 경쟁 조건, 캐시 스탬피드 등 캐시를 구현·운영할 때 자주 부딪히는 핵심 포인트를 다룹니다.
+description: 캐싱 면접에서 거의 항상 이어지는 DB 갱신 후 캐시 삭제 순서와 경쟁 조건, Cache-Aside와 Read-Through 차이, 캐시 스탬피드 대응을 다룹니다.
 parent: 데이터베이스
 nav_order: 11
 ---

@@ -1,6 +1,6 @@
 ---
 title: 에러 처리와 디버깅 (Error Handling and Debugging)
-description: 예외 처리 전략, 장애 분석, 디버깅 접근법을 면접 관점에서 다룹니다.
+description: 에러 처리 면접 질문에 답할 때 쓰는 복구 가능성 기준의 에러 분류, 언어별 에러 전파와 원인 보존, 로그 컨텍스트와 디버깅 절차를 순서대로 설명합니다.
 parent: 프로그래밍
 nav_order: 11
 ---

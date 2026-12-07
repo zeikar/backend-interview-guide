@@ -1,6 +1,6 @@
 ---
 title: 로깅 및 모니터링 (Logging & Monitoring)
-description: Prometheus pull 모델과 메트릭 타입, histogram 기반 p99, Alertmanager, 로그 파이프라인, 트레이스 샘플링처럼 관측성 파이프라인을 구현하고 운영하는 방법을 다룹니다.
+description: Prometheus pull 모델, p99를 histogram으로 계산하는 이유, Alertmanager 그룹핑, tail sampling을 로깅과 모니터링 면접 관점에서 살펴봅니다.
 parent: 클라우드와 인프라
 nav_order: 11
 ---

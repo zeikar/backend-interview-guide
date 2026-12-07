@@ -1,6 +1,6 @@
 ---
 title: 분산 데이터 처리 (Distributed Data Processing)
-description: Outbox, CDC, 멱등 소비, 순서 보장처럼 DB 변경을 메시지 브로커와 다른 저장소로 안전하게 전파할 때의 핵심 포인트를 정리했습니다.
+description: DB 변경을 메시지 브로커로 안전하게 전파하는 Outbox 패턴과 CDC 비교, 멱등 소비자 구현, Kafka 순서 보장과 재처리를 분산 데이터 처리 면접 관점에서 다룹니다.
 parent: 데이터 플랫폼
 nav_order: 2
 redirect_from:

@@ -1,6 +1,6 @@
 ---
 title: PostgreSQL / MySQL
-description: PostgreSQL과 MySQL의 MVCC 구현, 저장 구조, 인덱스, 복제 운영 차이와 선택 포인트를 비교해 정리했습니다.
+description: PostgreSQL과 MySQL 차이를 묻는 면접 질문에 맞춰 MVCC 구현(VACUUM과 undo log), 클러스터드 인덱스와 heap 구조, UUID PK 비용, 복제 운영을 비교합니다.
 parent: 데이터베이스
 nav_order: 5
 ---

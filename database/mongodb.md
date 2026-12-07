@@ -1,6 +1,6 @@
 ---
 title: MongoDB
-description: MongoDB의 문서 모델, 인덱스, 트랜잭션과 쓰기 보장, 리플리카 셋과 샤딩 같은 운영 특성을 백엔드 면접 관점에서 살펴봅니다.
+description: MongoDB 면접 질문인 다중 문서 트랜잭션 비용, write concern 기본값, ESR 인덱스 규칙, 샤드 키 선택과 scatter-gather 쿼리를 예시와 함께 설명합니다.
 parent: 데이터베이스
 nav_order: 15
 ---

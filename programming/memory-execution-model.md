@@ -1,6 +1,6 @@
 ---
 title: 메모리와 실행 모델 (Memory & Execution Model)
-description: 스택과 힙, 참조, 실행 모델 등 메모리 관련 면접 핵심을 다룹니다.
+description: 스택과 힙, 가비지 컬렉션 동작 방식, GC 언어에서도 생기는 메모리 누수와 컨테이너 메모리 한도를 메모리 면접 질문 흐름으로 설명하고 CPU와 I/O 병목을 구분합니다.
 parent: 프로그래밍
 nav_order: 8
 ---

@@ -1,6 +1,6 @@
 ---
 title: Kubernetes
-description: Kubernetes 핵심 개념과 운영 포인트를 백엔드 면접 관점에서 살펴봅니다.
+description: Kubernetes 면접 질문으로 자주 나오는 Deployment와 StatefulSet 차이, probe 세 가지의 실패 결과, 롤링 업데이트 중 502가 나는 이유와 대응을 설명합니다.
 parent: 클라우드와 인프라
 nav_order: 3
 ---

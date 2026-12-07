@@ -1,6 +1,6 @@
 ---
 title: 하둡 생태계 (Hadoop Ecosystem)
-description: HDFS, YARN, MapReduce, Hive, HBase를 중심으로 하둡 생태계를 면접에서 어떻게 설명할지 정리했습니다.
+description: 하둡 면접 질문에 나오는 HDFS 블록과 복제, NameNode 장애와 HA, YARN과 MapReduce의 역할, Hive와 HBase 차이, lakehouse로 이어진 흐름까지 다룹니다.
 parent: 데이터 플랫폼
 nav_order: 3
 redirect_from:

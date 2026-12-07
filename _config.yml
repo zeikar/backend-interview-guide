@@ -50,4 +50,8 @@ exclude:
   - .codex/
   - _workspace/
   - vendor/
+  - Gemfile
+  - Gemfile.lock
+  - scripts/
+  - tests/
   - node_modules/

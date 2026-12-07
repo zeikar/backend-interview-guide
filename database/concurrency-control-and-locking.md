@@ -1,6 +1,6 @@
 ---
 title: 데이터베이스 동시성 제어와 락 (Concurrency Control and Locking)
-description: 동시성 제어, 잠금 전략, 데드락, 중복 방지 패턴을 데이터베이스 면접 관점에서 정리했습니다.
+description: 낙관적 잠금과 비관적 잠금 비교, SELECT FOR UPDATE와 조건부 UPDATE, 데드락 예방, UNIQUE 제약으로 중복 막기까지 DB 동시성 제어 면접 질문을 다룹니다.
 parent: 데이터베이스
 nav_order: 10
 ---

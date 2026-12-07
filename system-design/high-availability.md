@@ -1,6 +1,6 @@
 ---
 title: 고가용성 (High Availability)
-description: SPOF 제거, 복제, failover 등 고가용성 설계의 핵심을 다룹니다.
+description: 가용성을 몇 개의 9로 말하는 법, 단일 장애점 제거, Active-Active와 Active-Passive 선택, 멀티 AZ와 멀티 리전, RPO와 RTO까지 고가용성 면접 답변을 구성합니다.
 parent: 시스템 디자인
 nav_order: 10
 ---

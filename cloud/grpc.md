@@ -1,6 +1,6 @@
 ---
 title: gRPC
-description: gRPC의 동작 방식, HTTP/2와 Protocol Buffers, 로드 밸런싱과 deadline 같은 서비스 간 통신 운영 포인트를 살펴봅니다.
+description: gRPC가 REST보다 빠른 이유와 한계, Kubernetes에서 트래픽이 한 Pod에만 몰리는 원인, deadline 전파와 상태 코드를 gRPC 면접 질문 중심으로 짚습니다.
 parent: 클라우드와 인프라
 nav_order: 17
 ---

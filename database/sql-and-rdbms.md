@@ -1,6 +1,6 @@
 ---
 title: RDBMS와 SQL (RDBMS and SQL)
-description: RDBMS와 SQL의 기본 개념, 논리적 실행 순서, JOIN 종류, 정규형을 면접 관점에서 정리했습니다.
+description: SQL 면접 질문에 자주 나오는 논리적 실행 순서, WHERE와 HAVING 차이, LEFT JOIN 조건 위치, 조인 알고리즘, 2NF부터 BCNF까지 정규형을 예시로 설명합니다.
 parent: 데이터베이스
 nav_order: 6
 ---

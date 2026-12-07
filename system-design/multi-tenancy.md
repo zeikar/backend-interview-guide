@@ -1,6 +1,6 @@
 ---
 title: 멀티 테넌시 (Multi-Tenancy)
-description: 격리 수준, 비용, 운영 복잡도 사이의 멀티 테넌시 설계 트레이드오프를 다룹니다.
+description: 멀티 테넌시 면접에서 공유 스키마, 스키마 분리, DB 분리 중 무엇을 고를지 격리와 비용으로 비교하고, noisy neighbor와 테넌트별 quota 대응을 다룹니다.
 parent: 시스템 디자인
 nav_order: 16
 ---

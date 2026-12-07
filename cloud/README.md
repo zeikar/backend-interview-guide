@@ -1,6 +1,6 @@
 ---
 title: 클라우드와 인프라
-description: 클라우드 컴퓨팅, Kubernetes, 서버리스, 배포·운영, 메시징과 서비스 간 통신까지 백엔드 클라우드와 인프라 핵심 주제를 정리했습니다.
+description: 클라우드 컴퓨팅, 컨테이너와 Kubernetes, 배포와 장애 대응, 메시징과 서비스 간 통신까지 백엔드 클라우드 인프라 면접 질문을 주제별 문서로 모았습니다.
 nav_order: 3
 has_children: true
 has_toc: false

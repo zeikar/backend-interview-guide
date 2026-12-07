@@ -1,6 +1,6 @@
 ---
 title: 데이터베이스
-description: 데이터 모델링, 트랜잭션, 캐싱, NoSQL, 최적화까지 백엔드 데이터베이스 핵심 주제를 정리했습니다.
+description: 데이터 모델링, 트랜잭션 격리 수준, 인덱스 최적화, 샤딩, Redis 캐싱, NoSQL까지 백엔드 데이터베이스 면접 질문을 주제별 문서로 나눠 설명합니다.
 nav_order: 1
 has_children: true
 has_toc: false

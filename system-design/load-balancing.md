@@ -1,6 +1,6 @@
 ---
 title: 로드 밸런싱 (Load Balancing)
-description: L4/L7 차이, 알고리즘 선택, 장애 대응 등 로드 밸런싱 핵심을 다룹니다.
+description: L4와 L7 로드 밸런싱 차이, gRPC 장기 연결에서 분산이 치우치는 이유, 헬스 체크 설계와 고정 세션의 한계를 로드 밸런싱 면접 질문 흐름으로 설명합니다.
 parent: 시스템 디자인
 nav_order: 8
 ---

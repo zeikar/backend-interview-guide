@@ -1,6 +1,6 @@
 ---
 title: 네트워크 설계 (Network Design)
-description: VPC, 서브넷, 라우팅, 노출 경계 등 클라우드 네트워크 설계 핵심을 다룹니다.
+description: DB는 왜 private subnet에 두는지, NAT Gateway와 VPC endpoint는 언제 쓰는지, 보안 그룹과 NACL의 차이를 클라우드 네트워크 설계 면접 질문 흐름으로 설명합니다.
 parent: 클라우드와 인프라
 nav_order: 5
 ---

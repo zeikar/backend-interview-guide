@@ -1,6 +1,6 @@
 ---
 title: 보안 설계 (Security Design)
-description: 신뢰 경계, 인증·인가 위치, API 보안(OWASP API Top 10), 비밀번호 저장과 비밀 관리, 서비스 간 통신 통제 등 보안 설계 핵심을 다룹니다.
+description: 보안 설계 면접에서 묻는 신뢰 경계, 인증과 인가 검사 위치, OWASP API Top 10, bcrypt와 Argon2 비밀번호 저장, mTLS 기반 서비스 간 통신 통제를 설명합니다.
 parent: 시스템 디자인
 nav_order: 20
 ---

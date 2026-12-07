@@ -1,6 +1,6 @@
 ---
 title: 검색과 인덱싱 (Search and Indexing)
-description: 검색과 인덱싱의 차이, 인덱스 설계, 검색 품질을 좌우하는 핵심 포인트를 정리했습니다.
+description: LIKE 검색이 느릴 때 쓸 수 있는 DB 내장 전문 검색, 역색인, 원본 DB와 검색 인덱스 동기화까지 검색과 인덱싱 면접 질문을 RDBMS 인덱스와 비교하며 설명합니다.
 parent: 데이터베이스
 nav_order: 3
 ---

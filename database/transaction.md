@@ -1,6 +1,6 @@
 ---
 title: 데이터베이스 트랜잭션과 일관성 (Database Transactions and Consistency)
-description: 트랜잭션, ACID, 격리 수준과 이상 현상(Lost Update, Write Skew 포함), 2PC와 Saga를 설명할 때 핵심이 되는 포인트를 정리했습니다.
+description: ACID, Lost Update와 Write Skew, Repeatable Read와 Serializable의 엔진별 차이, 2PC와 Saga 비교까지 트랜잭션 격리 수준 면접 질문을 다룹니다.
 parent: 데이터베이스
 nav_order: 9
 ---

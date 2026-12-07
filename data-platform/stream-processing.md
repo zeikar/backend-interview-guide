@@ -1,6 +1,6 @@
 ---
 title: 스트림 처리 (Stream Processing)
-description: 배치와 스트림의 차이, event time, watermark, 체크포인트와 exactly-once, Spark·Flink·Kafka Streams 비교를 면접 관점에서 정리했습니다.
+description: event time과 watermark, Flink 체크포인트와 end-to-end exactly-once, Spark와 Flink의 실행 모델 차이처럼 스트림 처리 면접에서 묻는 질문을 다룹니다.
 parent: 데이터 플랫폼
 nav_order: 4
 redirect_from:

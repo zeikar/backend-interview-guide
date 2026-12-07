@@ -1,6 +1,6 @@
 ---
 title: 레이트 리미팅 (Rate Limiting)
-description: 제한 기준, 알고리즘, 429 응답, 분산 집행 위치까지 레이트 리미팅 설계의 핵심을 다룹니다.
+description: 레이트 리미팅 면접 질문에 나오는 Token Bucket과 Fixed Window 비교, 429와 Retry-After 응답, Redis로 분산 카운터를 두는 방법과 집행 위치를 함께 다룹니다.
 parent: 시스템 디자인
 nav_order: 9
 ---

@@ -1,6 +1,6 @@
 ---
 title: NoSQL 데이터 모델링 (NoSQL Data Modeling)
-description: 조회 패턴 중심 설계, 비정규화, 데이터 중복처럼 NoSQL 모델링의 핵심 원칙을 정리했습니다.
+description: NoSQL 모델링 면접에서 묻는 embed와 reference 선택, 중복 저장의 동기화 비용, 문서 크기와 hot partition 문제를 MongoDB와 Firestore 예시로 설명합니다.
 parent: 데이터베이스
 nav_order: 14
 ---

@@ -1,6 +1,6 @@
 ---
 title: 스키마 마이그레이션 (Schema Migration)
-description: 스키마 마이그레이션 절차, 무중단 변경, 롤백 전략에서 핵심이 되는 포인트를 정리했습니다.
+description: expand and contract 패턴, 대량 backfill, 엔진별 온라인 DDL과 락 대기열 사고, 롤백 전략으로 무중단 스키마 마이그레이션 면접 질문에 답하는 방법을 설명합니다.
 parent: 데이터베이스
 nav_order: 2
 ---

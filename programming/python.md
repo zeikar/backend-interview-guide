@@ -1,6 +1,6 @@
 ---
 title: Python
-description: GIL, 실행 모델, 백엔드 개발에서 자주 나오는 Python 면접 포인트를 다룹니다.
+description: Python 면접의 GIL 질문에 free-threaded 빌드까지 넣어 답하는 법, asyncio와 멀티프로세싱 선택 기준, Gunicorn과 Uvicorn 워커 모델을 짚습니다.
 parent: 프로그래밍
 nav_order: 3
 ---

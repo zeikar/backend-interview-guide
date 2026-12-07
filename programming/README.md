@@ -1,6 +1,6 @@
 ---
 title: 프로그래밍
-description: 언어, 자료구조, 알고리즘, 동시성, 테스트, 실행 모델까지 백엔드 프로그래밍 핵심 주제를 정리했습니다.
+description: 백엔드 프로그래밍 면접 질문을 JavaScript, Go, Python 언어별 주제와 자료구조, 알고리즘, 동시성, 이벤트 루프, 직렬화, 에러 처리, 테스트 문서로 나눠 모았습니다.
 nav_order: 5
 has_children: true
 has_toc: false

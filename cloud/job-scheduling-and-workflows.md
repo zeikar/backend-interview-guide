@@ -1,6 +1,6 @@
 ---
 title: 작업 스케줄링과 워크플로우 (Job Scheduling and Workflows)
-description: 배치 작업 스케줄링, 재시도 전략, 워크플로우 오케스트레이션을 살펴봅니다.
+description: 서버가 여러 대일 때 cron이 중복 실행되는 문제, scheduler와 workflow orchestrator의 차이, 재시도와 멱등성 설계를 작업 스케줄링 면접 질문으로 풀어 봅니다.
 parent: 클라우드와 인프라
 nav_order: 12
 ---

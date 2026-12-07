@@ -1,6 +1,6 @@
 ---
 title: 마이크로서비스 아키텍처 (Microservices Architecture)
-description: 서비스 경계, 배포 독립성, 데이터 분리 등 MSA 설계 트레이드오프를 다룹니다.
+description: 모놀리식과 마이크로서비스 비교, 서비스 경계를 나누는 기준, 서비스별 데이터 소유와 분산 모놀리스 함정까지 마이크로서비스 면접 질문에 답하는 기준을 설명합니다.
 parent: 시스템 디자인
 nav_order: 17
 ---

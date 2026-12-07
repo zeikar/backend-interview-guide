@@ -1,6 +1,6 @@
 ---
 title: 데이터베이스 설계 (Database Design)
-description: 저장 모델, 접근 패턴, 정합성과 확장성의 균형을 잡는 DB 설계를 다룹니다.
+description: RDBMS와 NoSQL 선택 기준, 읽기 복제본과 쓰기 분리, 정규화와 비정규화 경계, 인덱스와 스키마 설계를 데이터베이스 설계 면접 답변 관점에서 비교합니다.
 parent: 시스템 디자인
 nav_order: 15
 ---

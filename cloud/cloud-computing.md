@@ -1,6 +1,6 @@
 ---
 title: 클라우드 컴퓨팅 (Cloud Computing)
-description: IaaS, PaaS, SaaS 차이와 클라우드 컴퓨팅 기본 개념을 백엔드 관점에서 살펴봅니다.
+description: IaaS, PaaS, SaaS를 제어 범위와 책임 경계로 비교하고, EC2의 OS 패치는 누가 하는지 같은 클라우드 컴퓨팅 면접 질문과 과금 모델 선택을 다룹니다.
 parent: 클라우드와 인프라
 nav_order: 1
 ---

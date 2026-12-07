@@ -1,6 +1,6 @@
 ---
 title: 데이터 플랫폼
-description: OLTP와 OLAP, CDC와 Outbox, 하둡 생태계, 스트림 처리까지 서비스 데이터를 옮기고 분석하는 핵심 주제를 정리했습니다.
+description: OLTP와 OLAP 구분, CDC와 Outbox로 DB 변경을 전파하는 방법, 하둡 생태계, 스트림 처리까지 데이터 플랫폼 면접에서 자주 묻는 주제를 모았습니다.
 nav_order: 2
 has_children: true
 has_toc: false

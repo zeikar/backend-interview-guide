@@ -1,6 +1,6 @@
 ---
 title: 멱등성과 재시도 (Idempotency and Retry)
-description: 재시도가 안전해지기 위해 필요한 멱등성, idempotency key, 중복 처리 설계를 정리합니다.
+description: 멱등성과 재시도가 왜 함께 나오는지, HTTP 메서드의 멱등성과 비즈니스 멱등성 차이, idempotency key 저장 전략, 보상 트랜잭션과의 구분까지 면접 답변으로 짚습니다.
 parent: 시스템 디자인
 nav_order: 12
 ---

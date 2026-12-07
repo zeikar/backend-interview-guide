@@ -1,6 +1,6 @@
 ---
 title: 시스템 디자인 기초 (System Design Basics)
-description: 요구사항 정리, 규모 추정, 컴포넌트 분해 등 시스템 디자인 면접의 기본 흐름을 다룹니다.
+description: 시스템 디자인 면접을 요구사항 정리, DAU와 QPS 규모 추정, 컴포넌트 분해, 장애 지점 점검, 트레이드오프 설명 순서로 풀어 가는 기본 흐름을 설명합니다.
 parent: 시스템 디자인
 nav_order: 1
 ---

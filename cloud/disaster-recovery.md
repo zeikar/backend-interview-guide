@@ -1,6 +1,6 @@
 ---
 title: 장애 대응과 DR (Disaster Recovery)
-description: DR 전략, RTO/RPO, 멀티 리전 대응 등 장애 복구 면접 핵심을 다룹니다.
+description: 백업과 DR은 어떻게 다른지, RTO와 RPO에 따라 Backup & Restore부터 Active/Active까지 무엇을 고를지 장애 대응과 DR 면접 질문 순서대로 설명합니다.
 parent: 클라우드와 인프라
 nav_order: 10
 ---

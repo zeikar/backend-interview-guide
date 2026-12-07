@@ -1,6 +1,6 @@
 ---
 title: 데이터베이스 스케일링 (Database Scaling)
-description: 복제, 샤딩, 파티셔닝처럼 데이터베이스 스케일링을 설명할 때 핵심이 되는 포인트를 정리했습니다.
+description: 읽기 복제본과 read-your-writes, 샤딩 키 선택과 무중단 리샤딩, 파티셔닝과 샤딩의 차이까지 데이터베이스 스케일링 면접 답변 순서대로 설명합니다.
 parent: 데이터베이스
 nav_order: 7
 ---

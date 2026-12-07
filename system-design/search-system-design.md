@@ -1,6 +1,6 @@
 ---
 title: 검색 시스템 설계 예시 (Search System Design Example)
-description: 검색 문제를 기준으로 색인 파이프라인, inverted index, shard와 replica, 최신성을 어떻게 설명할지 다룹니다.
+description: 검색 시스템 설계 면접 예시로 inverted index와 색인 파이프라인, shard와 replica 수 결정, 색인 지연과 최신성, tail latency를 어떻게 설명할지 따라갑니다.
 parent: 시스템 디자인
 nav_order: 5
 ---

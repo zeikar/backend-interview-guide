@@ -1,6 +1,6 @@
 ---
 title: 알고리즘 (Algorithms)
-description: 시간·공간 복잡도, 대표 알고리즘 패턴 등 면접에서 자주 나오는 핵심을 다룹니다.
+description: 알고리즘 면접 질문에서 입력 크기로 허용 복잡도를 가늠하는 법, DFS와 BFS 선택 기준, 그리디와 DP의 차이를 문제 분해 순서와 함께 설명합니다.
 parent: 프로그래밍
 nav_order: 5
 ---

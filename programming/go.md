@@ -1,6 +1,6 @@
 ---
 title: Go
-description: 고루틴, 채널, 에러 처리 등 Go 백엔드 면접에서 자주 나오는 포인트를 다룹니다.
+description: Go 면접에서 자주 나오는 goroutine이 가벼운 이유, G-M-P 스케줄러, context로 취소를 전파해 goroutine 누수를 막는 방법을 예제와 함께 설명합니다.
 parent: 프로그래밍
 nav_order: 2
 ---

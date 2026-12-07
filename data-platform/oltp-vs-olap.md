@@ -1,6 +1,6 @@
 ---
 title: OLTP와 OLAP (OLTP vs OLAP)
-description: 서비스 트랜잭션 시스템과 분석 시스템의 차이, row store와 column store, warehouse와 lakehouse를 면접 관점에서 정리했습니다.
+description: OLTP vs OLAP 면접 질문에서 이어지는 row store와 column store, read replica 분석의 한계, 스타 스키마, warehouse와 lakehouse를 비교합니다.
 parent: 데이터 플랫폼
 nav_order: 1
 redirect_from:

@@ -1,6 +1,6 @@
 ---
 title: 오토스케일링과 용량 계획 (Autoscaling and Capacity Planning)
-description: 오토스케일링 기준, 병목 지표, 용량 계획을 면접에서 어떻게 설명할지 다룹니다.
+description: HPA, VPA, Cluster Autoscaler가 각각 무엇을 조정하는지와 scale-in 안정화, 장애를 견디는 여유 용량 계산을 오토스케일링 면접 답변 흐름으로 다룹니다.
 parent: 클라우드와 인프라
 nav_order: 9
 ---
