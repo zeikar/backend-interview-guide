@@ -1,3 +1,17 @@
+{% if jekyll.environment == 'production' %}
+<!-- Same GA4 property and config as zeikar.dev itself: the ga_internal flag set by visiting zeikar.dev/?internal marks the author's visits, and page_location drops the heading-anchor hash. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-TL9N5ZKRN2"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  var gaInternal = false;
+  try { gaInternal = localStorage.getItem('ga_internal') === '1'; } catch (e) {}
+  var gaConfig = { page_location: location.origin + location.pathname + location.search };
+  if (gaInternal) gaConfig.traffic_type = 'internal';
+  gtag('config', 'G-TL9N5ZKRN2', gaConfig);
+</script>
+{% endif %}
 <meta property="og:image" content="https://dogimg.vercel.app/api/og?url={{ page.url | absolute_url | url_encode }}" />
 <meta name="theme-color" content="#0f4c81">
 <script>
