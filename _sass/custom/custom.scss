@@ -93,6 +93,16 @@
   border-radius: 10px;
 }
 
+// Adjacent footnotes otherwise read as one number (10, 11, 12 -> 101112).
+// The word joiner (U+2060) keeps "[" from wrapping away from its sentence.
+.main-content a.footnote::before {
+  content: "\2060[";
+}
+
+.main-content a.footnote::after {
+  content: "]";
+}
+
 .guide-hero {
   margin: 1rem 0 2rem;
   padding: 1.25rem;
