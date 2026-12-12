@@ -21,24 +21,34 @@ permalink: /
 
 <div class="guide-grid">
   <a class="guide-card" href="database/">
-    <strong>데이터베이스</strong>
-    <span>데이터 모델링, 트랜잭션, 캐싱, NoSQL, 최적화</span>
+    <div>
+      <strong>데이터베이스</strong>
+      <span>데이터 모델링, 트랜잭션, 캐싱, NoSQL, 최적화</span>
+    </div>
   </a>
   <a class="guide-card" href="data-platform/">
-    <strong>데이터 플랫폼</strong>
-    <span>OLTP와 OLAP, CDC와 Outbox, 하둡, 스트림 처리</span>
+    <div>
+      <strong>데이터 플랫폼</strong>
+      <span>OLTP와 OLAP, CDC와 Outbox, 하둡, 스트림 처리</span>
+    </div>
   </a>
   <a class="guide-card" href="cloud/">
-    <strong>클라우드와 인프라</strong>
-    <span>Kubernetes, 서버리스, 배포·운영, 메시징과 서비스 간 통신</span>
+    <div>
+      <strong>클라우드와 인프라</strong>
+      <span>Kubernetes, 서버리스, 배포·운영, 메시징과 서비스 간 통신</span>
+    </div>
   </a>
   <a class="guide-card" href="system-design/">
-    <strong>시스템 디자인</strong>
-    <span>확장성, 캐싱, 로드 밸런싱, 멀티 테넌시, 보안 설계</span>
+    <div>
+      <strong>시스템 디자인</strong>
+      <span>확장성, 캐싱, 로드 밸런싱, 멀티 테넌시, 보안 설계</span>
+    </div>
   </a>
   <a class="guide-card" href="programming/">
-    <strong>프로그래밍</strong>
-    <span>언어, 자료구조, 알고리즘, 동시성, 테스트와 품질</span>
+    <div>
+      <strong>프로그래밍</strong>
+      <span>언어, 자료구조, 알고리즘, 동시성, 테스트와 품질</span>
+    </div>
   </a>
 </div>
 
