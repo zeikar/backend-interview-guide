@@ -20,7 +20,9 @@ def slugify(text: str) -> str:
     text = text.strip().lower()
     text = re.sub(r"<[^>]+>", "", text)
     text = text.replace("`", "")
-    text = re.sub(r"[*_]", "", text)
+    text = text.replace("*", "")
+    # Emphasis markers only: GitHub and kramdown keep underscores inside words (TIME_WAIT).
+    text = re.sub(r"(?<!\w)_+|_+(?!\w)", "", text)
     text = re.sub(r"[!?.,:/()]+", "", text)
     text = re.sub(r"\s+", "-", text)
     text = re.sub(r"-+", "-", text).strip("-")
