@@ -47,7 +47,7 @@ permalink: /
   <a class="guide-card" href="programming/">
     <div>
       <strong>프로그래밍</strong>
-      <span>언어, 자료구조, 알고리즘, 네트워크, 동시성, 테스트와 품질</span>
+      <span>언어, 자료구조, 알고리즘, 네트워크, 운영체제, 동시성, 테스트와 품질</span>
     </div>
   </a>
 </div>

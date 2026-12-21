@@ -1,6 +1,6 @@
 ---
 title: 프로그래밍
-description: 백엔드 프로그래밍 면접 질문을 JavaScript, Go, Python 언어별 주제와 자료구조, 알고리즘, 네트워크, 동시성, 이벤트 루프, 직렬화, 에러 처리, 테스트 문서로 나눠 모았습니다.
+description: 백엔드 프로그래밍 면접 질문을 JavaScript, Go, Python 언어별 주제와 자료구조, 알고리즘, 네트워크, 운영체제, 동시성, 이벤트 루프, 직렬화, 에러 처리, 테스트 문서로 나눠 모았습니다.
 nav_order: 5
 has_children: true
 has_toc: false
@@ -23,6 +23,7 @@ permalink: /programming/
   - [자료구조 (Data Structures)](data-structures.md)
   - [알고리즘 (Algorithms)](algorithms.md)
   - [네트워크 기초 (Network Fundamentals)](network-fundamentals.md)
+  - [운영체제 기초 (Operating System Fundamentals)](operating-system-fundamentals.md)
   - [동시성 (Concurrency)](concurrency.md)
   - [메모리와 실행 모델 (Memory & Execution Model)](memory-execution-model.md)
   - [네트워크 I/O와 이벤트 루프 (Network I/O and Event Loop)](network-io-and-event-loop.md)

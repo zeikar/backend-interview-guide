@@ -36,7 +36,7 @@ Kafka는 단순한 큐가 아니라 **높은 처리량을 유지하면서 이벤
 
 Kafka를 설명할 때는 **왜 이 시스템이 큐보다 로그에 가깝고, 왜 운영이 어려운지**까지 같이 말합니다.
 
-이 문서는 [메시징 시스템 (Messaging System)](messaging-system.md) 문서의 Kafka 심화 버전입니다. 큐와 로그의 차이 같은 큰 그림은 그 문서에서 보고, 이벤트 스트림을 언제 쓸지 같은 설계 판단은 [메시징 및 이벤트 기반 아키텍처 (Event-Driven Architecture)](../system-design/event-driven-architecture.md) 문서를 봅니다. 여기서는 Kafka 자체의 동작과 운영을 더 깊게 봅니다.
+이 문서는 [메시징 시스템 (Messaging System)](messaging-system.md) 문서의 Kafka 심화 버전입니다. 큐와 로그의 차이 같은 큰 그림은 그 문서에서 보고, 이벤트 스트림을 언제 쓸지 같은 설계 판단은 [메시징 및 이벤트 기반 아키텍처 (Event-Driven Architecture)](../system-design/event-driven-architecture.md) 문서를 봅니다. 여기서는 Kafka 자체의 동작과 운영을 더 깊게 봅니다. "디스크를 쓰는데 왜 빠른가"는 페이지 캐시, 제로 카피와 함께 [운영체제 기초 (Operating System Fundamentals)](../programming/operating-system-fundamentals.md#kafka는-디스크를-쓰는데-왜-빠른가요)에서 설명합니다.
 
 ---
 

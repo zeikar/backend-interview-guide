@@ -30,7 +30,7 @@ nav_order: 9
 - **런타임 이해:** 스레드, 이벤트 루프, 가비지 컬렉션이 성능에 어떤 영향을 주는가
 - **문제 해결 방식:** 추측으로 튜닝하지 않고 프로파일링으로 병목을 찾는가
 
-이 문서는 **메모리 할당과 회수, 그리고 CPU/I/O 병목 구분**을 다루며, 병목 구분은 다른 문서에서도 이 문서를 기준으로 삼습니다. 스레드, 이벤트 루프, 코루틴 같은 실행 흐름 모델은 [동시성 (Concurrency)](concurrency.md)과 [네트워크 I/O와 이벤트 루프 (Network I/O and Event Loop)](network-io-and-event-loop.md)에서, 언어별 런타임 특성은 [Python](python.md), [Go](go.md) 문서에서 다룹니다.
+이 문서는 **메모리 할당과 회수, 그리고 CPU/I/O 병목 구분**을 다루며, 병목 구분은 다른 문서에서도 이 문서를 기준으로 삼습니다. 스레드, 이벤트 루프, 코루틴 같은 실행 흐름 모델은 [동시성 (Concurrency)](concurrency.md)과 [네트워크 I/O와 이벤트 루프 (Network I/O and Event Loop)](network-io-and-event-loop.md)에서, 가상 메모리, 페이지 캐시, OOM Killer 같은 커널 동작은 [운영체제 기초 (Operating System Fundamentals)](operating-system-fundamentals.md), 언어별 런타임 특성은 [Python](python.md), [Go](go.md) 문서에서 다룹니다.
 
 ---
 
