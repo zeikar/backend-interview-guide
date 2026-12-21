@@ -37,7 +37,7 @@ nav_order: 5
 
 이 문서의 핵심은 **노출 면과 통신 경로를 의도적으로 제한하는가**입니다.
 
-이 문서는 VPC, subnet, 라우팅을 **어떻게 구성하고 운영하는지**를 다룹니다. L4/L7 로드 밸런서 선택과 분산 알고리즘 같은 설계 판단은 [로드 밸런싱 (Load Balancing)](../system-design/load-balancing.md)에서 다룹니다.
+이 문서는 VPC, subnet, 라우팅을 **어떻게 구성하고 운영하는지**를 다룹니다. L4/L7 로드 밸런서 선택과 분산 알고리즘 같은 설계 판단은 [로드 밸런싱 (Load Balancing)](../system-design/load-balancing.md)에서 다룹니다. TCP, TLS, HTTP 프로토콜 동작은 [네트워크 기초 (Network Fundamentals)](../programming/network-fundamentals.md)에서 다룹니다.
 
 관련 보안 관점은 [클라우드 보안 (Cloud Security)](cloud-security.md), 플랫폼 관점은 [Kubernetes](kubernetes.md), 서비스 경계 관점은 [서비스 메시 (Service Mesh)](service-mesh.md) 문서에서 다룹니다.
 

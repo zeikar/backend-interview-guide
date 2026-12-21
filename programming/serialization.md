@@ -2,7 +2,7 @@
 title: 직렬화 (Serialization)
 description: JSON, Protocol Buffers, Avro 비교와 스키마 진화, 하위 호환성, 64비트 정수 정밀도, pickle 같은 역직렬화 보안 문제까지 직렬화 면접 질문에 필요한 내용을 다룹니다.
 parent: 프로그래밍
-nav_order: 9
+nav_order: 12
 ---
 
 # 직렬화 (Serialization)

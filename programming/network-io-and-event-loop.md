@@ -32,7 +32,7 @@ nav_order: 10
 - **운영 경험:** 타임아웃, 연결 수, 백프레셔(Backpressure) 같은 실제 문제를 아는가
 
 이 문서는 **OS 수준의 I/O 멀티플렉싱과 서버 실행 모델 비교**를 다룹니다. Node.js 이벤트 루프의 단계와 실행 순서는 [JavaScript](javascript.md), goroutine 스케줄러는 [Go](go.md), `asyncio`는 [Python](python.md) 문서가 맡고, 동시성 일반론은 [동시성 (Concurrency)](concurrency.md), CPU/I/O 병목 구분은 [메모리와 실행 모델 (Memory & Execution Model)](memory-execution-model.md)을 기준으로 합니다.
-응답 포맷 선택과 직렬화 비용은 [직렬화 (Serialization)](serialization.md)에서 다룹니다.
+TCP, TLS, HTTP 같은 프로토콜 동작은 [네트워크 기초 (Network Fundamentals)](network-fundamentals.md), 응답 포맷 선택과 직렬화 비용은 [직렬화 (Serialization)](serialization.md)에서 다룹니다.
 
 ---
 

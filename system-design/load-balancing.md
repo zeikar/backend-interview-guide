@@ -36,7 +36,7 @@ nav_order: 8
 
 로드 밸런서는 요청을 나눠 주는 데 그치지 않고 **트래픽 입구에서 성능과 장애 대응을 조정하는 제어 지점** 역할을 합니다.
 
-이 문서는 **시스템 설계 관점에서 어떤 계층과 알고리즘으로 분산할지, 그 대가가 무엇인지**를 다룹니다. 내부/외부 LB 배치와 서브넷 구성은 [네트워크 설계 (Network Design)](../cloud/network-design.md)에서, 인증·레이트 리밋 같은 입구 정책과 Gateway 운영은 [API Gateway와 Edge 패턴 (API Gateway and Edge Patterns)](../cloud/api-gateway-and-edge-patterns.md)에서 설명합니다.
+이 문서는 **시스템 설계 관점에서 어떤 계층과 알고리즘으로 분산할지, 그 대가가 무엇인지**를 다룹니다. 내부/외부 LB 배치와 서브넷 구성은 [네트워크 설계 (Network Design)](../cloud/network-design.md)에서, 인증·레이트 리밋 같은 입구 정책과 Gateway 운영은 [API Gateway와 Edge 패턴 (API Gateway and Edge Patterns)](../cloud/api-gateway-and-edge-patterns.md)에서 설명합니다. TCP, TLS, HTTP 프로토콜 동작은 [네트워크 기초 (Network Fundamentals)](../programming/network-fundamentals.md)에서 다룹니다.
 
 ---
 
