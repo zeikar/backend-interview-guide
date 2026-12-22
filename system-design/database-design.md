@@ -15,7 +15,7 @@ nav_order: 15
 - [읽기 복제본과 쓰기 분리](#읽기-복제본과-쓰기-분리)
 - [정규화와 비정규화](#정규화와-비정규화)
 - [인덱스와 스키마 설계의 연결](#인덱스와-스키마-설계의-연결)
-- [데이터베이스 설계의 트레이드오프](#데이터베이스-설계의-트레이드오프)
+- [트레이드오프](#트레이드오프)
 - [면접 포인트](#면접-포인트)
 - [참고 자료](#참고-자료)
 
@@ -25,7 +25,7 @@ nav_order: 15
 
 **데이터베이스 설계(Database Design)** 는 데이터를 어떤 구조로 저장하고, 어떤 저장소를 선택하며, 읽기와 쓰기를 어떻게 분산할지 정하는 과정입니다.
 
-이 문서는 **시스템 디자인 관점에서 어떤 저장 전략을 선택할지**를 설명하고, 제품별 동작 원리, 실행 계획, 인덱스 튜닝, 저장소별 운영 이슈는 [NoSQL 데이터베이스](../database/nosql.md), [데이터베이스 스케일링](../database/scaling.md), [데이터베이스 최적화](../database/optimization.md)에서 다룹니다.
+이 문서는 **시스템 디자인 관점에서 어떤 저장 전략을 선택할지**를 설명하고, 제품별 동작 원리, 실행 계획, 인덱스 튜닝, 저장소별 운영 이슈는 [NoSQL 데이터베이스 (NoSQL Databases)](../database/nosql.md), [데이터베이스 스케일링 (Database Scaling)](../database/scaling.md), [데이터베이스 최적화 (Database Optimization)](../database/optimization.md)에서 다룹니다.
 
 시스템 디자인 면접에서는 데이터베이스 설계를 보통 다음 기준으로 함께 봅니다.
 
@@ -65,7 +65,7 @@ nav_order: 15
 
 한 시스템 안에서도 **워크로드별로 저장소 역할을 나눌 수 있습니다**. 이를 **폴리글랏 퍼시스턴스(Polyglot Persistence)** 라고 부릅니다.
 
-다만 저장소를 나누면 같은 데이터를 여러 곳에 맞춰야 하는 대가가 따릅니다. 애플리케이션이 RDBMS와 검색 엔진에 차례로 쓰는 dual write는 한쪽만 성공하는 틈을 만들기 때문에, 보통은 원본 DB를 기준으로 두고 CDC(Change Data Capture)나 Transactional Outbox로 나머지 저장소를 따라오게 합니다. 이 패턴은 [메시징 및 이벤트 기반 아키텍처](event-driven-architecture.md#dual-write-문제와-transactional-outbox) 문서에서 다룹니다.
+다만 저장소를 나누면 같은 데이터를 여러 곳에 맞춰야 하는 대가가 따릅니다. 애플리케이션이 RDBMS와 검색 엔진에 차례로 쓰는 dual write는 한쪽만 성공하는 틈을 만들기 때문에, 보통은 원본 DB를 기준으로 두고 CDC(Change Data Capture)나 Transactional Outbox로 나머지 저장소를 따라오게 합니다. 이 패턴은 [메시징 및 이벤트 기반 아키텍처 (Event-Driven Architecture)](event-driven-architecture.md#dual-write-문제와-transactional-outbox) 문서에서 다룹니다.
 
 ---
 
@@ -103,7 +103,7 @@ NoSQL이 유리한 경우는 다음과 같습니다.
 
 **"NoSQL을 쓰다가 새 조회 조건이 생기면 어떻게 하나요?"** 보조 인덱스나 별도 읽기 모델을 추가합니다.
 
-관련 배경은 [NoSQL 데이터베이스](../database/nosql.md)와 [데이터베이스 트랜잭션과 일관성](../database/transaction.md), RDBMS와 NoSQL의 구현·운영 차이는 [데이터베이스 스케일링](../database/scaling.md)에서 다룹니다.
+관련 배경은 [NoSQL 데이터베이스 (NoSQL Databases)](../database/nosql.md)와 [데이터베이스 트랜잭션과 일관성 (Database Transactions and Consistency)](../database/transaction.md), RDBMS와 NoSQL의 구현·운영 차이는 [데이터베이스 스케일링 (Database Scaling)](../database/scaling.md)에서 다룹니다.
 
 ---
 
@@ -131,7 +131,7 @@ NoSQL이 유리한 경우는 다음과 같습니다.
 
 읽기 복제본은 **읽기 확장 전략이지 쓰기 확장 전략은 아닙니다**. 쓰기 병목이 심해지면 결국 큐, 파티셔닝, 샤딩 같은 더 큰 구조 변화가 필요할 수 있습니다.
 
-replica lag 대응과 장애 전환 운영 같은 구현 방법은 [데이터베이스 스케일링](../database/scaling.md)에서 다룹니다.
+replica lag 대응과 장애 전환 운영 같은 구현 방법은 [데이터베이스 스케일링 (Database Scaling)](../database/scaling.md)에서 다룹니다.
 
 ---
 
@@ -187,11 +187,11 @@ replica lag 대응과 장애 전환 운영 같은 구현 방법은 [데이터베
 - 비정규화를 하면 조인은 줄지만 데이터 중복과 인덱스 유지 비용이 생깁니다.
 - 결국 핵심은 **어떤 API와 어떤 쿼리를 가장 자주 실행하는가**입니다.
 
-복합 인덱스 컬럼 순서, 저선택도 컬럼, 실행 계획 확인 같은 구현 방법은 [데이터베이스 최적화](../database/optimization.md)에서 다룹니다.
+복합 인덱스 컬럼 순서, 저선택도 컬럼, 실행 계획 확인 같은 구현 방법은 [데이터베이스 최적화 (Database Optimization)](../database/optimization.md)에서 다룹니다.
 
 ---
 
-## 데이터베이스 설계의 트레이드오프
+## 트레이드오프
 
 - **RDBMS:** 무결성과 트랜잭션에 강하지만, 대규모 분산 쓰기에서는 구조가 복잡해질 수 있습니다.
 - **NoSQL:** 특정 패턴 최적화와 수평 확장에 유리하지만, 제품별 제약을 정확히 이해해야 합니다.

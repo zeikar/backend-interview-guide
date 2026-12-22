@@ -19,7 +19,7 @@ nav_order: 2
 - [Long-Running Migration이 위험한 이유](#long-running-migration이-위험한-이유)
   - [엔진별 온라인 변경 수단](#엔진별-온라인-변경-수단)
 - [Rollback 전략](#rollback-전략)
-- [실무에서 자주 나는 실수](#실무에서-자주-나는-실수)
+- [자주 하는 실수](#자주-하는-실수)
 - [면접 포인트](#면접-포인트)
 - [참고 자료](#참고-자료)
 
@@ -36,7 +36,7 @@ nav_order: 2
 
 핵심은 **스키마 변경을 개발 작업이 아니라 운영 변경으로 다룰 수 있는가**입니다.
 
-시스템 설계 관점의 데이터 저장 전략은 [데이터베이스 설계 (Database Design)](../system-design/database-design.md), 테이블 구조 자체의 설계는 [데이터 모델링 (Data Modeling)](data-modeling.md), 엔진별 제약은 [PostgreSQL / MySQL](postgresql-mysql.md) 문서에서 다룹니다.
+이 문서는 **운영 중인 테이블을 서비스 중단 없이 바꾸는 절차**를 다룹니다. 시스템 설계 관점의 데이터 저장 전략은 [데이터베이스 설계 (Database Design)](../system-design/database-design.md), 테이블 구조 자체의 설계는 [데이터 모델링 (Data Modeling)](data-modeling.md), 엔진별 제약은 [PostgreSQL / MySQL](postgresql-mysql.md) 문서에서 다룹니다.
 
 ---
 
@@ -53,7 +53,7 @@ nav_order: 2
 - 테이블 분리
 - 데이터 이전과 백필
 
-마이그레이션은 보통 Flyway, Liquibase, Alembic, Rails·Django 마이그레이션 같은 도구로 버전 파일을 만들고, DB 안의 이력 테이블로 어디까지 적용됐는지 관리합니다. CI/CD 파이프라인에서는 **스키마 변경을 애플리케이션 배포보다 먼저 적용하고, 새 스키마가 구버전 코드와도 호환되게 만드는 것**이 기본 순서입니다. 배포 파이프라인 전체는 [배포 전략과 CI/CD](../cloud/ci-cd-and-deployment.md) 문서와 이어집니다.
+마이그레이션은 보통 Flyway, Liquibase, Alembic, Rails·Django 마이그레이션 같은 도구로 버전 파일을 만들고, DB 안의 이력 테이블로 어디까지 적용됐는지 관리합니다. CI/CD 파이프라인에서는 **스키마 변경을 애플리케이션 배포보다 먼저 적용하고, 새 스키마가 구버전 코드와도 호환되게 만드는 것**이 기본 순서입니다. 배포 파이프라인 전체는 [배포 전략과 CI/CD (Deployment Strategies and CI/CD)](../cloud/ci-cd-and-deployment.md) 문서와 이어집니다.
 
 도구 이름보다 중요한 것은 **애플리케이션 호환성, 데이터 정합성, 운영 중 영향 범위를 같이 관리한다**는 흐름입니다.
 
@@ -220,7 +220,7 @@ backfill은 **운영 배치 작업처럼 설계합니다**.
 
 ---
 
-## 실무에서 자주 나는 실수
+## 자주 하는 실수
 
 - nullable 추가와 not null 강제를 한 번에 진행
 - 큰 테이블 백필을 단일 트랜잭션으로 실행

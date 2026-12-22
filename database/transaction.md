@@ -28,8 +28,9 @@ nav_order: 9
 
 **트랜잭션(Transaction)** 은 데이터베이스에서 하나의 논리적 작업 단위를 안전하게 처리하기 위한 실행 범위입니다. 계좌 이체, 주문 생성, 재고 차감처럼 여러 단계가 모두 성공하거나 모두 실패해야 하는 작업을 묶는 데 사용합니다.
 
-이 문서는 **데이터베이스와 저장소 관점에서 일관성과 트랜잭션을 어떻게 보장할지**를 설명합니다.  
-서비스 전체에서 어떤 일관성 모델을 선택할지, CAP과 분산 ID 같은 시스템 설계 판단은 [분산 시스템](../system-design/distributed-systems.md) 문서에서 다룹니다.
+이 문서는 **데이터베이스와 저장소 관점에서 일관성과 트랜잭션을 어떻게 보장할지**를 설명합니다.
+
+서비스 전체에서 어떤 일관성 모델을 선택할지, CAP과 분산 ID 같은 시스템 설계 판단은 [분산 시스템 (Distributed Systems)](../system-design/distributed-systems.md) 문서에서 다룹니다.
 
 예를 들어 계좌 이체는 다음 두 작업이 함께 보장돼야 합니다.
 
@@ -163,7 +164,7 @@ Saga에서 면접관이 이어서 묻는 지점은 다음 세 가지입니다.
 
 - **격리가 없다:** 각 단계가 바로 커밋되므로 다른 요청이 중간 상태를 볼 수 있습니다. 주문을 `PENDING` 상태로 두고 확정 전에는 노출하지 않는 식으로 의미적 락(semantic lock)을 걸어 대응합니다.
 - **보상도 실패할 수 있다:** 결제 취소 API가 실패하면 재시도해야 하므로 보상 작업은 멱등해야 하고, 재시도가 계속 실패하면 수동 처리 큐로 넘깁니다.
-- **단계 전파는 안정적이어야 한다:** 로컬 커밋과 이벤트 발행을 함께 보장하려면 Outbox 패턴을 씁니다. 이 구현은 [분산 데이터 처리](../data-platform/distributed-data-processing.md), 재시도와 멱등 키 설계는 [멱등성과 재시도](../system-design/idempotency-and-retry.md) 문서에서 다룹니다.
+- **단계 전파는 안정적이어야 한다:** 로컬 커밋과 이벤트 발행을 함께 보장하려면 Outbox 패턴을 씁니다. 이 구현은 [분산 데이터 처리 (Distributed Data Processing)](../data-platform/distributed-data-processing.md), 재시도와 멱등 키 설계는 [멱등성과 재시도 (Idempotency and Retry)](../system-design/idempotency-and-retry.md) 문서에서 다룹니다.
 
 | **항목** | **2단계 커밋** | **Saga** |
 | --- | --- | --- |

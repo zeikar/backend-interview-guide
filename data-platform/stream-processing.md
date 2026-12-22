@@ -11,7 +11,7 @@ redirect_from:
 
 ## 목차
 
-- [왜 스트림 처리를 묻는가](#왜-스트림-처리를-묻는가)
+- [스트림 처리를 왜 묻는가](#스트림-처리를-왜-묻는가)
 - [스트림 처리란](#스트림-처리란)
 - [배치 처리와 스트림 처리의 차이](#배치-처리와-스트림-처리의-차이)
 - [Event Time과 Processing Time](#event-time과-processing-time)
@@ -20,13 +20,13 @@ redirect_from:
   - [체크포인트와 end-to-end exactly-once](#체크포인트와-end-to-end-exactly-once)
 - [Spark와 Flink를 어떻게 비교할까](#spark와-flink를-어떻게-비교할까)
 - [Consumer, Kafka Streams, Flink 중 무엇을 쓸까](#consumer-kafka-streams-flink-중-무엇을-쓸까)
-- [운영에서 자주 나오는 포인트](#운영에서-자주-나오는-포인트)
+- [운영 포인트](#운영-포인트)
 - [면접 포인트](#면접-포인트)
 - [참고 자료](#참고-자료)
 
 ---
 
-## 왜 스트림 처리를 묻는가
+## 스트림 처리를 왜 묻는가
 
 면접에서 스트림 처리 질문은 보통 다음을 확인합니다.
 
@@ -234,7 +234,7 @@ Kafka Streams는 producer·consumer 라이브러리 위에 만든 라이브러�
 
 ---
 
-## 운영에서 자주 나오는 포인트
+## 운영 포인트
 
 - **Backpressure:** 하류 연산자가 느리면 그 압력이 상류로 전파되어 source가 읽는 속도까지 자동으로 줄어드는 흐름 제어입니다.[^flink-backpressure] 데이터는 유실되지 않지만 결과적으로 Kafka lag이 늘어나므로, 어느 연산자가 병목인지 찾아 병렬도나 상태 접근을 조정합니다.
 - **State 크기:** window와 key 수가 커지면 상태 저장 비용이 빠르게 증가합니다.

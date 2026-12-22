@@ -9,7 +9,7 @@ nav_order: 11
 
 ## 목차
 
-- [테스트와 품질을 왜 같이 보나](#테스트와-품질을-왜-같이-보나)
+- [테스트와 품질을 왜 묻는가](#테스트와-품질을-왜-묻는가)
 - [단위 테스트, 통합 테스트, 계약 테스트](#단위-테스트-통합-테스트-계약-테스트)
 - [테스트 더블과 목 객체](#테스트-더블과-목-객체)
 - [회귀 테스트와 품질 신호](#회귀-테스트와-품질-신호)
@@ -21,7 +21,7 @@ nav_order: 11
 
 ---
 
-## 테스트와 품질을 왜 같이 보나
+## 테스트와 품질을 왜 묻는가
 
 백엔드 면접에서 테스트는 단순히 "`assert`를 쓸 줄 아는가"를 묻는 주제가 아닙니다.
 
@@ -34,7 +34,7 @@ nav_order: 11
 
 테스트는 품질을 측정하는 도구이면서 **품질 좋은 구조를 유도하는 장치**이기도 합니다.
 
-버그를 재현해 회귀 테스트로 남기는 흐름은 [에러 처리와 디버깅 (Error Handling and Debugging)](error-handling-and-debugging.md), 테스트를 배포 파이프라인에 넣는 방법은 [배포 전략과 CI/CD (Deployment Strategies and CI/CD)](../cloud/ci-cd-and-deployment.md)와 이어집니다.
+이 문서는 **무엇을 어느 층에서 검증하고 그 비용을 어떻게 볼지**를 다룹니다. 버그를 재현해 회귀 테스트로 남기는 흐름은 [에러 처리와 디버깅 (Error Handling and Debugging)](error-handling-and-debugging.md), 테스트를 배포 파이프라인에 넣는 방법은 [배포 전략과 CI/CD (Deployment Strategies and CI/CD)](../cloud/ci-cd-and-deployment.md)와 이어집니다.
 
 ---
 

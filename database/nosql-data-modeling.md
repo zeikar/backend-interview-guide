@@ -27,8 +27,9 @@ nav_order: 14
 
 **NoSQL 데이터 모델링(NoSQL Data Modeling)** 은 테이블 정규화보다 **조회 패턴과 쓰기 패턴에 맞춰 데이터 경계를 설계하는 작업**에 가깝습니다.
 
-이 문서는 **데이터베이스 구현·운영 관점에서 NoSQL 저장소에 데이터를 어떻게 배치할지**를 다룹니다.  
-왜 RDBMS 대신 NoSQL을 선택하는지 같은 저장소 선택 판단은 [NoSQL 데이터베이스](nosql.md), [데이터베이스 설계](../system-design/database-design.md) 문서에서 다룹니다.
+이 문서는 **데이터베이스 구현·운영 관점에서 NoSQL 저장소에 데이터를 어떻게 배치할지**를 다룹니다.
+
+왜 RDBMS 대신 NoSQL을 선택하는지 같은 저장소 선택 판단은 [NoSQL 데이터베이스 (NoSQL Databases)](nosql.md), [데이터베이스 설계 (Database Design)](../system-design/database-design.md) 문서에서 다룹니다.
 
 백엔드 면접에서 NoSQL 모델링은 보통 다음 질문으로 이어집니다.
 

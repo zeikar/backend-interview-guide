@@ -16,7 +16,7 @@ nav_order: 15
 - [리플리카 셋 (Replica Set)](#리플리카-셋-replica-set)
 - [샤딩](#샤딩)
 - [MongoDB와 MySQL 비교](#mongodb와-mysql-비교)
-- [운영 시 주의점](#운영-시-주의점)
+- [한계와 주의점](#한계와-주의점)
 - [적합한 사용 사례](#적합한-사용-사례)
 - [면접 포인트](#면접-포인트)
 - [참고 자료](#참고-자료)
@@ -32,7 +32,7 @@ MongoDB를 설명할 때 핵심은 다음 두 가지입니다.
 - **문서 중심 모델:** 한 문서 안에 관련 데이터를 함께 담는 방식이 자연스럽습니다.
 - **분산 운영 친화성:** replica set과 sharding을 통해 고가용성과 수평 확장을 지원합니다.[^mongodb-replication][^mongodb-sharding]
 
-embed와 reference를 언제 고를지 같은 문서 경계 설계는 [NoSQL 데이터 모델링 (NoSQL Data Modeling)](nosql-data-modeling.md) 문서에서 더 자세히 다룹니다.
+이 문서는 **인덱스, 트랜잭션, 복제, 샤딩 같은 MongoDB의 동작과 운영**을 다룹니다. embed와 reference를 언제 고를지 같은 문서 경계 설계는 [NoSQL 데이터 모델링 (NoSQL Data Modeling)](nosql-data-modeling.md) 문서에서 더 자세히 다룹니다.
 
 ---
 
@@ -147,7 +147,7 @@ MongoDB를 설명할 때는 다음 흐름이 자연스럽습니다.
 
 ---
 
-## 운영 시 주의점
+## 한계와 주의점
 
 - **스키마 관리:** 유연하다고 해서 무질서하게 두면 안 됩니다. 애플리케이션 검증과 함께 `$jsonSchema` 검증 규칙으로 최소한의 구조를 강제할 수 있습니다.[^mongodb-validation]
 - **문서 크기와 중복:** embedding을 과하게 쓰면 문서가 비대해질 수 있습니다.

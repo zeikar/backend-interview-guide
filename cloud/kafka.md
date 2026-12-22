@@ -9,7 +9,7 @@ nav_order: 16
 
 ## 목차
 
-- [Kafka를 왜 면접에서 묻는가](#kafka를-왜-면접에서-묻는가)
+- [Kafka를 왜 묻는가](#kafka를-왜-묻는가)
 - [핵심 개념](#핵심-개념)
 - [파티션과 Consumer Group의 trade-off](#파티션과-consumer-group의-trade-off)
 - [복제와 쓰기 보장](#복제와-쓰기-보장)
@@ -17,13 +17,13 @@ nav_order: 16
 - [Producer 관점](#producer-관점)
 - [Consumer 관점](#consumer-관점)
 - [Delivery Semantics](#delivery-semantics)
-- [운영에서 자주 나는 실수](#운영에서-자주-나는-실수)
+- [자주 하는 실수](#자주-하는-실수)
 - [면접 포인트](#면접-포인트)
 - [참고 자료](#참고-자료)
 
 ---
 
-## Kafka를 왜 면접에서 묻는가
+## Kafka를 왜 묻는가
 
 Kafka는 단순한 큐가 아니라 **높은 처리량을 유지하면서 이벤트를 오래 보존하고 재처리까지 고려하는 분산 로그**에 가깝습니다.[^kafka-design]
 
@@ -231,13 +231,13 @@ Kafka를 설명할 때 `at-most-once`, `at-least-once`, `exactly-once`를 구분
 
 이 보장은 **Kafka에서 읽어 Kafka로 쓰는 구간**에 한정됩니다. 외부 DB나 API로 내보내는 sink는 Kafka transaction에 참여하지 않으므로, 출력과 offset을 같은 DB transaction에 저장하거나 멱등 쓰기(unique key, upsert)로 중복을 흡수해야 합니다. Kafka Streams는 `processing.guarantee=exactly_once_v2` 설정으로 이 조합을 대신 구성해 줍니다.
 
-그래서 실무에서는 at-least-once를 기본으로 두고, 중요한 경로는 idempotency key, unique constraint, transactional outbox 같은 장치와 함께 설계합니다. 구현 패턴은 [분산 데이터 처리](../data-platform/distributed-data-processing.md) 문서에서 다룹니다.
+그래서 실무에서는 at-least-once를 기본으로 두고, 중요한 경로는 idempotency key, unique constraint, transactional outbox 같은 장치와 함께 설계합니다. 구현 패턴은 [분산 데이터 처리 (Distributed Data Processing)](../data-platform/distributed-data-processing.md) 문서에서 다룹니다.
 
 delivery semantics는 "메시지가 한 번만 오느냐"보다 **중복과 손실 중 무엇을 더 견딜지**의 설계 문제입니다.
 
 ---
 
-## 운영에서 자주 나는 실수
+## 자주 하는 실수
 
 - **partition 수를 너무 적게 잡음:** 나중에 consumer를 늘려도 병렬성이 안 나옵니다.
 - **핫 파티션을 놓침:** key 분포가 치우치면 일부 partition만 병목이 됩니다.

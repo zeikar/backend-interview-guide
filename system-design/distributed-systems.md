@@ -20,7 +20,7 @@ nav_order: 13
   - [Split-Brain과 Fencing](#split-brain과-fencing)
 - [분산 ID 생성](#분산-id-생성)
 - [시계 동기화와 순서 문제](#시계-동기화와-순서-문제)
-- [분산 시스템의 트레이드오프](#분산-시스템의-트레이드오프)
+- [트레이드오프](#트레이드오프)
 - [면접 포인트](#면접-포인트)
 - [참고 자료](#참고-자료)
 
@@ -30,8 +30,9 @@ nav_order: 13
 
 **분산 시스템(Distributed Systems)** 은 여러 노드가 네트워크로 연결되어 협력하며 하나의 서비스처럼 동작하는 시스템입니다.
 
-이 문서는 **시스템 설계 관점에서 분산 환경의 실패 모델과 선택 기준**을 설명합니다.  
-트랜잭션 격리 수준, 2PC, Saga, MVCC처럼 데이터베이스 내부 일관성에 더 가까운 내용은 [데이터베이스 트랜잭션과 일관성](../database/transaction.md)에서 다룹니다.
+이 문서는 **시스템 설계 관점에서 분산 환경의 실패 모델과 선택 기준**을 설명합니다.
+
+트랜잭션 격리 수준, 2PC, Saga, MVCC처럼 데이터베이스 내부 일관성에 더 가까운 내용은 [데이터베이스 트랜잭션과 일관성 (Database Transactions and Consistency)](../database/transaction.md)에서 다룹니다.
 
 면접에서는 보통 다음 성질을 같이 설명합니다.
 
@@ -136,7 +137,7 @@ CAP은 파티션 상황만 다루기 때문에 "평소에는 무엇을 포기하
 
 이렇게 경계를 나누는 편이 현실적입니다.
 
-관련 세부 내용은 [데이터베이스 트랜잭션과 일관성](../database/transaction.md), [메시징 시스템](../cloud/messaging-system.md)에서, 멱등 키 저장 전략, 재시도 위치, backoff 같은 설계 세부는 [멱등성과 재시도 (Idempotency and Retry)](idempotency-and-retry.md)에서 다룹니다.
+관련 세부 내용은 [데이터베이스 트랜잭션과 일관성 (Database Transactions and Consistency)](../database/transaction.md), [메시징 시스템 (Messaging System)](../cloud/messaging-system.md)에서, 멱등 키 저장 전략, 재시도 위치, backoff 같은 설계 세부는 [멱등성과 재시도 (Idempotency and Retry)](idempotency-and-retry.md)에서 다룹니다.
 
 ---
 
@@ -244,7 +245,7 @@ Google Spanner는 TrueTime으로 현재 시각의 불확실성 구간을 얻고,
 
 ---
 
-## 분산 시스템의 트레이드오프
+## 트레이드오프
 
 - **장점:** 확장성과 가용성을 높이고, 장애를 일부 노드 수준에 가둘 수 있습니다.
 - **단점:** 네트워크 지연, 부분 실패, 일관성 저하, 운영 복잡도가 커집니다.

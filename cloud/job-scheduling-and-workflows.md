@@ -37,7 +37,7 @@ nav_order: 12
 
 핵심은 **백그라운드 작업을 운영 가능한 워크플로우로 설명할 수 있는가**입니다.
 
-분산 비동기 처리는 [메시징 시스템 (Messaging System)](messaging-system.md), 배포 자동화는 [배포 전략과 CI/CD (Deployment Strategies and CI/CD)](ci-cd-and-deployment.md), Outbox·CDC 같은 데이터 전파 구현은 [분산 데이터 처리 (Distributed Data Processing)](../data-platform/distributed-data-processing.md) 문서에서 다룹니다. HTTP API, 워커, 메시지 소비자에서 재시도를 어디에 둘지와 멱등성 일반론은 [멱등성과 재시도 (Idempotency and Retry)](../system-design/idempotency-and-retry.md) 문서를, timeout, retry, circuit breaker를 한 세트로 묶은 복원력 패턴은 [복원력 패턴 (Resilience Patterns)](../system-design/resilience-patterns.md) 문서를 참고합니다.
+이 문서는 **작업을 예약하고, 재시도하고, 추적하는 운영 방식**을 다룹니다. 분산 비동기 처리는 [메시징 시스템 (Messaging System)](messaging-system.md), 배포 자동화는 [배포 전략과 CI/CD (Deployment Strategies and CI/CD)](ci-cd-and-deployment.md), Outbox·CDC 같은 데이터 전파 구현은 [분산 데이터 처리 (Distributed Data Processing)](../data-platform/distributed-data-processing.md) 문서에서 다룹니다. HTTP API, 워커, 메시지 소비자에서 재시도를 어디에 둘지와 멱등성 일반론은 [멱등성과 재시도 (Idempotency and Retry)](../system-design/idempotency-and-retry.md) 문서를, timeout, retry, circuit breaker를 한 세트로 묶은 복원력 패턴은 [복원력 패턴 (Resilience Patterns)](../system-design/resilience-patterns.md) 문서를 참고합니다.
 
 ---
 

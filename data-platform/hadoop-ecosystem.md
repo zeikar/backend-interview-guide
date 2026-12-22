@@ -11,7 +11,7 @@ redirect_from:
 
 ## 목차
 
-- [왜 하둡 생태계를 묻는가](#왜-하둡-생태계를-묻는가)
+- [하둡 생태계를 왜 묻는가](#하둡-생태계를-왜-묻는가)
 - [하둡 생태계를 한 문장으로 요약하면](#하둡-생태계를-한-문장으로-요약하면)
 - [HDFS란](#hdfs란)
   - [NameNode 장애와 HA](#namenode-장애와-ha)
@@ -26,7 +26,7 @@ redirect_from:
 
 ---
 
-## 왜 하둡 생태계를 묻는가
+## 하둡 생태계를 왜 묻는가
 
 하둡 생태계는 요즘 신규 시스템의 기본 선택지는 아니지만, **분산 저장과 분산 처리라는 문제가 왜 따로 등장했는지 설명하는 배경**으로 자주 나옵니다.
 
@@ -37,7 +37,7 @@ redirect_from:
 - **계층 분리:** 저장, 실행, SQL, NoSQL이 왜 분리됐는지 구분할 수 있는가
 - **현대화 흐름:** Hadoop 이후 Spark, object storage, lakehouse로 어떻게 이어졌는지 설명할 수 있는가
 
-이 문서는 하둡을 **대규모 데이터 처리를 위한 저장·실행·질의 생태계**로 설명합니다. 클라우드에서는 EMR, Dataproc 같은 관리형 클러스터와 object storage 위에서 이 생태계를 운영하는 경우가 많아, 이 문서도 그 운영 관점을 함께 다룹니다. OLTP와 분석 시스템의 구분은 [OLTP와 OLAP](oltp-vs-olap.md), 운영 DB의 변경을 분석 계층으로 흘려보내는 CDC는 [분산 데이터 처리](distributed-data-processing.md#cdc-change-data-capture) 문서와 이어집니다.
+이 문서는 하둡을 **대규모 데이터 처리를 위한 저장·실행·질의 생태계**로 설명합니다. 클라우드에서는 EMR, Dataproc 같은 관리형 클러스터와 object storage 위에서 이 생태계를 운영하는 경우가 많아, 이 문서도 그 운영 관점을 함께 다룹니다. OLTP와 분석 시스템의 구분은 [OLTP와 OLAP (OLTP vs OLAP)](oltp-vs-olap.md), 운영 DB의 변경을 분석 계층으로 흘려보내는 CDC는 [분산 데이터 처리 (Distributed Data Processing)](distributed-data-processing.md#cdc-change-data-capture) 문서와 이어집니다.
 
 ---
 

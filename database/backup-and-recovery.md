@@ -17,7 +17,7 @@ nav_order: 4
 - [RPO와 RTO](#rpo와-rto)
 - [Replica가 Backup을 대체하지 못하는 이유](#replica가-backup을-대체하지-못하는-이유)
 - [복구 절차와 복구 훈련](#복구-절차와-복구-훈련)
-- [운영 시 자주 보는 포인트](#운영-시-자주-보는-포인트)
+- [운영 포인트](#운영-포인트)
 - [면접 포인트](#면접-포인트)
 - [참고 자료](#참고-자료)
 
@@ -36,7 +36,7 @@ nav_order: 4
 
 핵심은 **데이터를 어떻게 보관할지보다, 장애 시 어떤 시점까지 어떤 시간 안에 복구할 수 있는지**를 설명하는 것입니다.
 
-이 문서는 **데이터베이스 한 대(또는 한 클러스터)의 데이터를 되돌리는 구현·운영 관점**을 다룹니다. 리전 장애에 대비한 서비스 전체 복구 전략과 DR 구성 방식은 [장애 대응과 DR (Disaster Recovery)](../cloud/disaster-recovery.md), 복제와 장애 전환의 일반론은 [PostgreSQL / MySQL](postgresql-mysql.md), 읽기 확장과 replica lag는 [데이터베이스 스케일링](scaling.md) 문서에서 다룹니다.
+이 문서는 **데이터베이스 한 대(또는 한 클러스터)의 데이터를 되돌리는 구현·운영 관점**을 다룹니다. 리전 장애에 대비한 서비스 전체 복구 전략과 DR 구성 방식은 [장애 대응과 DR (Disaster Recovery)](../cloud/disaster-recovery.md), 복제와 장애 전환의 일반론은 [PostgreSQL / MySQL](postgresql-mysql.md), 읽기 확장과 replica lag는 [데이터베이스 스케일링 (Database Scaling)](scaling.md) 문서에서 다룹니다.
 
 ---
 
@@ -194,7 +194,7 @@ replica는 **서비스를 빨리 다시 띄우는 용도**, backup은 **원하�
 
 둘 사이의 중간 지대로 **지연 복제본(Delayed Replica)** 이 있습니다. PostgreSQL `recovery_min_apply_delay`나 MySQL `CHANGE REPLICATION SOURCE TO SOURCE_DELAY = N`으로 일부러 몇 시간 늦게 적용하는 복제본을 두면, 잘못된 `DROP TABLE`이 지연 복제본에 도달하기 전에 복제를 멈추고 그 직전 상태를 꺼낼 수 있습니다.[^postgres-recovery-delay][^mysql-delayed-replication] 전체 백업에서 PITR을 하는 것보다 빠르지만, 지연 시간 안에 사고를 발견해야 하고 인스턴스 비용이 추가되므로 백업을 대체하지는 못합니다.
 
-관련 복제 운영은 [PostgreSQL / MySQL](postgresql-mysql.md), replica lag와 읽기 확장은 [데이터베이스 스케일링](scaling.md) 문서와 직접 연결됩니다.
+관련 복제 운영은 [PostgreSQL / MySQL](postgresql-mysql.md), replica lag와 읽기 확장은 [데이터베이스 스케일링 (Database Scaling)](scaling.md) 문서와 직접 연결됩니다.
 
 ---
 
@@ -230,7 +230,7 @@ replica는 **서비스를 빨리 다시 띄우는 용도**, backup은 **원하�
 
 ---
 
-## 운영 시 자주 보는 포인트
+## 운영 포인트
 
 백업과 복구를 운영 관점에서 볼 때는 다음을 같이 확인합니다.
 

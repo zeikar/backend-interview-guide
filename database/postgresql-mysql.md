@@ -9,7 +9,7 @@ nav_order: 5
 
 ## 목차
 
-- [PostgreSQL과 MySQL을 왜 같이 묻는가](#postgresql과-mysql을-왜-같이-묻는가)
+- [PostgreSQL과 MySQL을 왜 묻는가](#postgresql과-mysql을-왜-묻는가)
 - [공통점과 큰 차이](#공통점과-큰-차이)
 - [MVCC 구현 차이](#mvcc-구현-차이)
   - [PostgreSQL: heap에 새 버전, VACUUM이 정리](#postgresql-heap에-새-버전-vacuum이-정리)
@@ -26,7 +26,7 @@ nav_order: 5
 
 ---
 
-## PostgreSQL과 MySQL을 왜 같이 묻는가
+## PostgreSQL과 MySQL을 왜 묻는가
 
 PostgreSQL과 MySQL 비교 질문은 **같은 관계형 데이터베이스라도 내부 구조가 다르고, 그 차이가 운영 비용과 스키마 설계로 이어진다는 점을 설명할 수 있는가**를 확인합니다.
 
@@ -37,8 +37,9 @@ PostgreSQL과 MySQL 비교 질문은 **같은 관계형 데이터베이스라도
 - "JSON, 확장 기능, 복제 운영은 어떻게 다른가요?"
 - "우리 서비스에는 어느 쪽이 더 자연스러운가요?"
 
-이 문서는 **엔진 선택론보다 구현·운영 관점**에 집중합니다.  
-관계형 모델과 SQL의 기본은 [RDBMS와 SQL](sql-and-rdbms.md), 스키마 설계는 [데이터 모델링](data-modeling.md), 성능 튜닝은 [데이터베이스 최적화](optimization.md) 문서에서 다룹니다.
+이 문서는 **엔진 선택론보다 구현·운영 관점**에 집중합니다.
+
+관계형 모델과 SQL의 기본은 [RDBMS와 SQL (RDBMS and SQL)](sql-and-rdbms.md), 스키마 설계는 [데이터 모델링 (Data Modeling)](data-modeling.md), 성능 튜닝은 [데이터베이스 최적화 (Database Optimization)](optimization.md) 문서에서 다룹니다.
 
 ---
 
@@ -98,7 +99,7 @@ InnoDB는 행을 **클러스터드 인덱스 안에서 제자리 갱신**하고,
 - **InnoDB Repeatable Read:** 일반 `SELECT`는 스냅샷을 읽지만, `UPDATE`, `DELETE`, `SELECT ... FOR UPDATE` 같은 locking read는 **최신 커밋본**을 대상으로 동작합니다. 오류 없이 진행되는 대신, 읽은 값으로 계산해서 쓰는 패턴은 갱신 유실(Lost Update)이 생길 수 있어 locking read나 조건부 `UPDATE`를 써야 합니다.
 - **InnoDB의 gap lock, next-key lock:** locking read와 범위 조건에서 인덱스 레코드 사이 간격까지 잠가 phantom을 막습니다. 대신 예상보다 넓은 범위의 insert가 막힐 수 있습니다.[^mysql-innodb-locking]
 
-이상 현상별 비교는 [데이터베이스 트랜잭션과 일관성](transaction.md), 락 실무 패턴은 [데이터베이스 동시성 제어와 락](concurrency-control-and-locking.md) 문서와 직접 연결됩니다.
+이상 현상별 비교는 [데이터베이스 트랜잭션과 일관성 (Database Transactions and Consistency)](transaction.md), 락 실무 패턴은 [데이터베이스 동시성 제어와 락 (Concurrency Control and Locking)](concurrency-control-and-locking.md) 문서와 직접 연결됩니다.
 
 ---
 
@@ -122,7 +123,7 @@ MVCC 다음으로 중요한 축이 **테이블을 어떻게 저장하느냐**입
 
 - **PostgreSQL:** partial index, expression index, GIN/GiST 같은 다양한 인덱스 타입이 강점입니다.[^postgres-partial-index]
 - **MySQL:** 기능 폭은 좁지만 8.0 이후 functional key part(표현식 인덱스), invisible index, descending index를 지원합니다.
-- **공통:** 복합 인덱스는 두 엔진 모두 leftmost prefix 원칙을 따르고, MySQL 8.0 이후와 PostgreSQL 18부터는 선두 컬럼 조건이 없을 때도 일부 상황에서 skip scan을 쓸 수 있습니다. 컬럼 순서 규칙은 [데이터베이스 최적화](optimization.md)에서 다룹니다.
+- **공통:** 복합 인덱스는 두 엔진 모두 leftmost prefix 원칙을 따르고, MySQL 8.0 이후와 PostgreSQL 18부터는 선두 컬럼 조건이 없을 때도 일부 상황에서 skip scan을 쓸 수 있습니다. 컬럼 순서 규칙은 [데이터베이스 최적화 (Database Optimization)](optimization.md)에서 다룹니다.
 
 예를 들어 soft delete 테이블에서 활성 행만 이메일 유일성을 지키려면 PostgreSQL은 partial unique index로 바로 풀립니다.
 
@@ -186,7 +187,7 @@ JSON은 "NoSQL 대체"가 아니라 **관계형 모델 안에서 반정형 데�
 
 면접에서는 복제본을 둔다는 말에 더해 **lag가 생기면 어떤 요청은 primary로 보내고, failover 때 무엇이 바뀌는지**까지 말합니다.
 
-읽기 확장과 replica lag는 [데이터베이스 스케일링](scaling.md) 문서와도 직접 연결됩니다.
+읽기 확장과 replica lag는 [데이터베이스 스케일링 (Database Scaling)](scaling.md) 문서와도 직접 연결됩니다.
 
 ---
 
@@ -230,7 +231,7 @@ JSON은 "NoSQL 대체"가 아니라 **관계형 모델 안에서 반정형 데�
 - **UUIDv4 (랜덤):** 분산 생성과 외부 노출에 유리하지만, 삽입 위치가 무작위라 page split과 버퍼 캐시 효율 저하가 생깁니다. 16바이트라 저장 비용도 큽니다. **InnoDB에서는 행 자체가 PK 순서로 저장되고 모든 세컨더리 인덱스에 PK가 복사되므로 이 비용이 특히 큽니다.**
 - **UUIDv7 (시간 정렬):** RFC 9562가 표준화한 형식으로, 앞부분이 타임스탬프라 대체로 증가 순서로 생성됩니다.[^rfc9562] 랜덤 UUID의 locality 문제를 크게 줄이면서 분산 생성 장점은 유지합니다. PostgreSQL 18부터 `uuidv7()` 함수가 내장됐고, 그 이전 버전이나 MySQL에서는 애플리케이션 라이브러리로 생성합니다.[^postgres-18-release]
 
-UUIDv7은 생성 시각이 ID에 드러난다는 점을 감안해야 합니다. 그래서 내부 PK를 BIGINT나 UUIDv7로 두더라도, 외부에 노출하는 식별자는 별도 컬럼으로 분리하는 전략도 여전히 많이 씁니다. 분산 ID 선택의 설계 판단은 [분산 시스템](../system-design/distributed-systems.md) 문서를 참고합니다.
+UUIDv7은 생성 시각이 ID에 드러난다는 점을 감안해야 합니다. 그래서 내부 PK를 BIGINT나 UUIDv7로 두더라도, 외부에 노출하는 식별자는 별도 컬럼으로 분리하는 전략도 여전히 많이 씁니다. 분산 ID 선택의 설계 판단은 [분산 시스템 (Distributed Systems)](../system-design/distributed-systems.md) 문서를 참고합니다.
 
 ### soft delete + unique
 

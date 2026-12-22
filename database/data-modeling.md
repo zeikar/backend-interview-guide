@@ -27,8 +27,9 @@ nav_order: 1
 
 **데이터 모델링(Data Modeling)** 은 비즈니스 요구사항을 테이블, 컬럼, 키, 관계, 제약 조건으로 바꾸는 작업입니다.
 
-이 문서는 **데이터베이스 구현·운영 관점에서 스키마를 어떻게 설계하고 유지할지**를 다룹니다.  
-RDBMS와 NoSQL 중 무엇을 고를지, 읽기 복제본과 샤딩 같은 저장 전략 선택은 [데이터베이스 설계](../system-design/database-design.md) 문서에서 다룹니다.
+이 문서는 **데이터베이스 구현·운영 관점에서 스키마를 어떻게 설계하고 유지할지**를 다룹니다.
+
+RDBMS와 NoSQL 중 무엇을 고를지, 읽기 복제본과 샤딩 같은 저장 전략 선택은 [데이터베이스 설계 (Database Design)](../system-design/database-design.md) 문서에서 다룹니다.
 
 면접에서는 보통 다음 질문이 같이 나옵니다.
 
@@ -147,7 +148,7 @@ FK는 테이블 간 참조 무결성을 강제하는 장치입니다.[^postgres-
 
 즉, 기준은 "DB가 강제해야 하는가"와 "그 비용을 감당할 가치가 있는가"입니다.
 
-무결성과 락의 일반론은 [데이터베이스 트랜잭션과 일관성](transaction.md) 문서에서 다룹니다.
+무결성과 락의 일반론은 [데이터베이스 트랜잭션과 일관성 (Database Transactions and Consistency)](transaction.md) 문서에서 다룹니다.
 
 ---
 
@@ -205,7 +206,7 @@ surrogate key를 기본값으로 보되, **업무상 정말 안정적인 값이�
 
 면접에서는 **어떤 데이터는 원본을 유지하고, 어떤 응답만 별도로 최적화하는가**를 설명합니다.
 
-1NF, 2NF, 3NF, BCNF의 정의와 예시는 [RDBMS와 SQL](sql-and-rdbms.md) 문서에서 다룹니다. 이 문서에서는 실제 스키마에서 어디까지 정규화하고 어디서 멈출지에 집중합니다.
+1NF, 2NF, 3NF, BCNF의 정의와 예시는 [RDBMS와 SQL (RDBMS and SQL)](sql-and-rdbms.md) 문서에서 다룹니다. 이 문서에서는 실제 스키마에서 어디까지 정규화하고 어디서 멈출지에 집중합니다.
 
 ---
 
@@ -225,7 +226,7 @@ surrogate key를 기본값으로 보되, **업무상 정말 안정적인 값이�
 - `status` 필터
 - `created_at` 정렬
 
-스키마 설계 단계부터 이런 조회 패턴을 보고 `(user_id, status, created_at)` 같은 복합 인덱스를 같이 설계해야 합니다.[^postgres-indexes] 컬럼 순서를 정하는 규칙은 [데이터베이스 최적화](optimization.md)에서 다룹니다.
+스키마 설계 단계부터 이런 조회 패턴을 보고 `(user_id, status, created_at)` 같은 복합 인덱스를 같이 설계해야 합니다.[^postgres-indexes] 컬럼 순서를 정하는 규칙은 [데이터베이스 최적화 (Database Optimization)](optimization.md)에서 다룹니다.
 
 이때 주의할 점은 다음과 같습니다.
 

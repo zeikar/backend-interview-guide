@@ -15,7 +15,7 @@ nav_order: 2
 - [Goroutine과 Channel](#goroutine과-channel)
 - [Context와 취소 전파](#context와-취소-전파)
 - [Go가 백엔드에서 많이 쓰이는 이유](#go가-백엔드에서-많이-쓰이는-이유)
-- [Go 사용 시 주의할 점](#go-사용-시-주의할-점)
+- [한계와 주의점](#한계와-주의점)
 - [코드 예시](#코드-예시)
 - [면접 포인트](#면접-포인트)
 - [참고 자료](#참고-자료)
@@ -113,7 +113,7 @@ goroutine은 스스로 멈추지 않습니다. 클라이언트가 연결을 끊�
 
 ---
 
-## Go 사용 시 주의할 점
+## 한계와 주의점
 
 - **에러 처리가 장황해질 수 있음:** 예외 대신 에러 값을 반환하므로 `if err != nil`이 반복됩니다. 대신 흐름이 명시적입니다. 원인을 보존하려면 `fmt.Errorf("load user: %w", err)`로 감싸고, 상위에서 `errors.Is`/`errors.As`로 판별합니다.[^go-errors] 언어별 비교는 [에러 처리와 디버깅 (Error Handling and Debugging)](error-handling-and-debugging.md)을 참고합니다.
 - **goroutine 누수:** 종료 조건이 없거나 받는 쪽이 사라진 channel에 보내면 goroutine이 영원히 남습니다. context 취소와 버퍼 크기를 함께 설계합니다.

@@ -11,7 +11,7 @@ redirect_from:
 
 ## 목차
 
-- [왜 분산 데이터 처리가 필요한가](#왜-분산-데이터-처리가-필요한가)
+- [분산 데이터 처리를 왜 묻는가](#분산-데이터-처리를-왜-묻는가)
 - [문제의 본질: DB 커밋과 외부 전파의 간극](#문제의-본질-db-커밋과-외부-전파의-간극)
 - [Outbox Pattern](#outbox-pattern)
 - [CDC (Change Data Capture)](#cdc-change-data-capture)
@@ -24,9 +24,9 @@ redirect_from:
 
 ---
 
-## 왜 분산 데이터 처리가 필요한가
+## 분산 데이터 처리를 왜 묻는가
 
-서비스가 커지면 데이터 변경이 하나의 데이터베이스 안에서 끝나지 않는 경우가 많습니다.
+분산 데이터 처리 질문은 서비스가 커지면서 데이터 변경이 하나의 데이터베이스 안에서 끝나지 않는 상황에서 출발합니다.
 
 예를 들어:
 
@@ -44,7 +44,7 @@ redirect_from:
 
 이 문서는 **DB 변경을 외부로 전파하는 구현 방법(Outbox, CDC, 멱등 소비)** 에 집중합니다. 이름이 비슷한 다른 주제는 다음 문서에서 다룹니다.
 
-- **2PC, Saga 같은 분산 트랜잭션:** [데이터베이스 트랜잭션과 일관성](../database/transaction.md)
+- **2PC, Saga 같은 분산 트랜잭션:** [데이터베이스 트랜잭션과 일관성 (Database Transactions and Consistency)](../database/transaction.md)
 - **Spark, MapReduce 같은 대용량 배치 처리:** [하둡 생태계 (Hadoop Ecosystem)](hadoop-ecosystem.md)
 - **Flink, Kafka Streams 같은 스트림 처리 엔진:** [스트림 처리 (Stream Processing)](stream-processing.md)
 - **복구 관점:** [백업과 복구 (Backup and Recovery)](../database/backup-and-recovery.md)
@@ -176,7 +176,7 @@ LIMIT 100
 FOR UPDATE SKIP LOCKED;
 ```
 
-다른 워커가 잠근 row는 건너뛰므로 대기 없이 일을 나눠 가질 수 있습니다. 대신 같은 aggregate의 이벤트가 서로 다른 워커로 흩어져 발행 순서가 바뀔 수 있으므로, 순서가 중요하면 aggregate 단위로 워커를 나누거나 [순서 보장](#순서-보장과-재처리)에서 설명할 버전 비교를 함께 씁니다. 락 옵션의 트레이드오프는 [데이터베이스 동시성 제어와 락](../database/concurrency-control-and-locking.md#locking-read) 문서를 참고합니다.
+다른 워커가 잠근 row는 건너뛰므로 대기 없이 일을 나눠 가질 수 있습니다. 대신 같은 aggregate의 이벤트가 서로 다른 워커로 흩어져 발행 순서가 바뀔 수 있으므로, 순서가 중요하면 aggregate 단위로 워커를 나누거나 [순서 보장](#순서-보장과-재처리)에서 설명할 버전 비교를 함께 씁니다. 락 옵션의 트레이드오프는 [데이터베이스 동시성 제어와 락 (Concurrency Control and Locking)](../database/concurrency-control-and-locking.md#locking-read) 문서를 참고합니다.
 
 ### Log-Based CDC
 

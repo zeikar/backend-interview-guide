@@ -9,7 +9,7 @@ nav_order: 11
 
 ## 목차
 
-- [왜 이 주제를 묻는가](#왜-이-주제를-묻는가)
+- [복원력 패턴을 왜 묻는가](#복원력-패턴을-왜-묻는가)
 - [부분 실패를 전제로 본다](#부분-실패를-전제로-본다)
 - [Timeout Budget을 먼저 정한다](#timeout-budget을-먼저-정한다)
 - [재시도해도 되는 실패와 아닌 실패](#재시도해도-되는-실패와-아닌-실패)
@@ -25,7 +25,7 @@ nav_order: 11
 
 ---
 
-## 왜 이 주제를 묻는가
+## 복원력 패턴을 왜 묻는가
 
 면접관은 timeout, retry, circuit breaker 질문으로 **부분 실패를 어디서 끊고 어떻게 전파할지**를 확인합니다.
 
@@ -36,8 +36,9 @@ nav_order: 11
 - "여러 계층이 동시에 재시도하면 어떻게 되나요?"
 - "장애 난 하위 시스템 때문에 전체 서비스가 같이 무너지는 것을 어떻게 막나요?"
 
-이 문서는 **시스템 설계 관점에서 복원력 정책의 위치와 트레이드오프**를 설명합니다.  
-애플리케이션 코드에서 예외를 어떻게 감싸고 전파할지는 [에러 처리와 디버깅 (Error Handling and Debugging)](../programming/error-handling-and-debugging.md), 중복 요청을 어떻게 안전하게 흡수할지는 [멱등성과 재시도 (Idempotency and Retry)](idempotency-and-retry.md), 이 정책을 애플리케이션 밖 사이드카로 옮겨 일괄 적용하는 방법은 [서비스 메시](../cloud/service-mesh.md)에서 다룹니다.
+이 문서는 **시스템 설계 관점에서 복원력 정책의 위치와 트레이드오프**를 설명합니다.
+
+애플리케이션 코드에서 예외를 어떻게 감싸고 전파할지는 [에러 처리와 디버깅 (Error Handling and Debugging)](../programming/error-handling-and-debugging.md), 중복 요청을 어떻게 안전하게 흡수할지는 [멱등성과 재시도 (Idempotency and Retry)](idempotency-and-retry.md), 이 정책을 애플리케이션 밖 사이드카로 옮겨 일괄 적용하는 방법은 [서비스 메시 (Service Mesh)](../cloud/service-mesh.md)에서 다룹니다.
 
 ---
 

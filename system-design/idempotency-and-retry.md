@@ -9,7 +9,7 @@ nav_order: 12
 
 ## 목차
 
-- [왜 이 주제를 묻는가](#왜-이-주제를-묻는가)
+- [멱등성과 재시도를 왜 묻는가](#멱등성과-재시도를-왜-묻는가)
 - [멱등성과 재시도는 다르다](#멱등성과-재시도는-다르다)
 - [왜 재시도와 같이 묶여 나오는가](#왜-재시도와-같이-묶여-나오는가)
 - [어떤 작업이 멱등해야 하는가](#어떤-작업이-멱등해야-하는가)
@@ -23,7 +23,7 @@ nav_order: 12
 
 ---
 
-## 왜 이 주제를 묻는가
+## 멱등성과 재시도를 왜 묻는가
 
 멱등성과 재시도는 분산 시스템에서 **중복 요청과 부분 실패를 어떻게 흡수할지**를 묻는 질문입니다.
 
@@ -92,7 +92,7 @@ nav_order: 12
 - Kafka / RabbitMQ 소비자
 - 야간 배치와 재처리 작업
 
-구현 방법은 [메시징 시스템](../cloud/messaging-system.md), [메시징 및 이벤트 기반 아키텍처 (Event-Driven Architecture)](event-driven-architecture.md)에서 다룹니다.
+구현 방법은 [메시징 시스템 (Messaging System)](../cloud/messaging-system.md), [메시징 및 이벤트 기반 아키텍처 (Event-Driven Architecture)](event-driven-architecture.md)에서 다룹니다.
 
 ---
 
@@ -136,7 +136,7 @@ idempotency key는 보통 "키만 저장"하는 것이 아니라, **같은 요�
 
 같은 key가 동시에 들어오는 상황도 따로 생각해야 합니다. 실무에서는 보통 상태를 `in_progress -> completed / failed`처럼 관리하고, 첫 요청만 key를 선점하도록 만듭니다. 뒤에 들어온 요청은 진행 중 상태를 보고 대기, 재시도, 또는 충돌 응답 중 하나로 처리합니다.
 
-**idempotency record 생성과 실제 비즈니스 쓰기**는 가능한 한 같은 트랜잭션이나 원자적 갱신 경계 안에 둡니다. 그렇지 않으면 key는 저장됐는데 실제 작업은 실패했거나, 반대로 작업은 성공했는데 key 저장이 실패한 틈이 생길 수 있습니다. DB 쓰기와 이벤트 발행 사이에도 같은 종류의 틈이 있으며, 이는 [메시징 및 이벤트 기반 아키텍처](event-driven-architecture.md#dual-write-문제와-transactional-outbox)의 Transactional Outbox로 닫습니다.
+**idempotency record 생성과 실제 비즈니스 쓰기**는 가능한 한 같은 트랜잭션이나 원자적 갱신 경계 안에 둡니다. 그렇지 않으면 key는 저장됐는데 실제 작업은 실패했거나, 반대로 작업은 성공했는데 key 저장이 실패한 틈이 생길 수 있습니다. DB 쓰기와 이벤트 발행 사이에도 같은 종류의 틈이 있으며, 이는 [메시징 및 이벤트 기반 아키텍처 (Event-Driven Architecture)](event-driven-architecture.md#dual-write-문제와-transactional-outbox)의 Transactional Outbox로 닫습니다.
 
 | **전략** | **적합한 경우** | **장점** | **한계** |
 | --- | --- | --- | --- |

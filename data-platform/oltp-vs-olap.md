@@ -11,7 +11,7 @@ redirect_from:
 
 ## 목차
 
-- [왜 OLTP와 OLAP을 구분해야 하는가](#왜-oltp와-olap을-구분해야-하는가)
+- [OLTP와 OLAP을 왜 묻는가](#oltp와-olap을-왜-묻는가)
 - [OLTP란](#oltp란)
 - [OLAP이란](#olap이란)
 - [OLTP와 OLAP 비교](#oltp와-olap-비교)
@@ -27,7 +27,7 @@ redirect_from:
 
 ---
 
-## 왜 OLTP와 OLAP을 구분해야 하는가
+## OLTP와 OLAP을 왜 묻는가
 
 많은 백엔드 면접에서 "서비스 DB와 분석 DB를 왜 분리하느냐"가 꼬리질문으로 이어집니다.
 

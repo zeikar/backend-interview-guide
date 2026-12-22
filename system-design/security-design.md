@@ -17,7 +17,7 @@ nav_order: 20
   - [비밀번호는 어떻게 저장할까](#비밀번호는-어떻게-저장할까)
 - [서비스 간 통신과 네트워크 경계](#서비스-간-통신과-네트워크-경계)
 - [언제 어떤 수준까지 설계할까](#언제-어떤-수준까지-설계할까)
-- [보안 설계의 트레이드오프](#보안-설계의-트레이드오프)
+- [트레이드오프](#트레이드오프)
 - [면접 포인트](#면접-포인트)
 - [참고 자료](#참고-자료)
 
@@ -118,7 +118,7 @@ API 보안에서는 "막는다"만큼 **무엇을 드러내지 않을지**도 �
 - 내부 에러 스택을 그대로 반환하지 않기
 - 과도한 응답 필드 노출을 피하기
 
-API 설계 배경은 [API 설계](api-design.md)에서, 레이트 리밋의 기준 단위, 알고리즘, `429`/`Retry-After` 계약은 [레이트 리미팅 (Rate Limiting)](rate-limiting.md)에서 다룹니다.
+API 설계 배경은 [API 설계 (API Design)](api-design.md)에서, 레이트 리밋의 기준 단위, 알고리즘, `429`/`Retry-After` 계약은 [레이트 리미팅 (Rate Limiting)](rate-limiting.md)에서 다룹니다.
 
 ---
 
@@ -188,7 +188,7 @@ API 설계 배경은 [API 설계](api-design.md)에서, 레이트 리밋의 기�
 - 민감한 관리 API는 별도 네트워크와 권한 체계를 둠
 - 사용자가 준 URL을 서버가 대신 호출하는 기능은 내부망·클라우드 메타데이터 주소 접근을 막아 SSRF를 차단
 
-구현 방법은 [서비스 메시](../cloud/service-mesh.md), [Kubernetes](../cloud/kubernetes.md), [gRPC](../cloud/grpc.md), [클라우드 보안 (Cloud Security)](../cloud/cloud-security.md)에서 다룹니다.
+구현 방법은 [서비스 메시 (Service Mesh)](../cloud/service-mesh.md), [Kubernetes](../cloud/kubernetes.md), [gRPC](../cloud/grpc.md), [클라우드 보안 (Cloud Security)](../cloud/cloud-security.md)에서 다룹니다.
 
 ---
 
@@ -217,7 +217,7 @@ API 설계 배경은 [API 설계](api-design.md)에서, 레이트 리밋의 기�
 
 ---
 
-## 보안 설계의 트레이드오프
+## 트레이드오프
 
 - **장점:** 사고 가능성과 피해 범위를 줄이고, 신뢰성과 감사 가능성을 높일 수 있습니다.
 - **단점:** 인증 흐름, 권한 정책, 비밀 관리, 운영 절차가 복잡해집니다.

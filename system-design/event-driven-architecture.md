@@ -18,7 +18,7 @@ nav_order: 18
   - [Dual Write 문제와 Transactional Outbox](#dual-write-문제와-transactional-outbox)
   - [Saga: 코레오그래피와 오케스트레이션](#saga-코레오그래피와-오케스트레이션)
 - [언제 도입할까](#언제-도입할까)
-- [이벤트 기반 아키텍처의 트레이드오프](#이벤트-기반-아키텍처의-트레이드오프)
+- [트레이드오프](#트레이드오프)
 - [면접 포인트](#면접-포인트)
 - [참고 자료](#참고-자료)
 
@@ -28,7 +28,7 @@ nav_order: 18
 
 **이벤트 기반 아키텍처(Event-Driven Architecture)** 는 서비스가 직접 서로를 동기 호출하기보다, 이벤트를 발행하고 다른 서비스가 이를 구독해 반응하도록 설계하는 방식입니다.[^eda-patterns]
 
-이 문서는 **시스템 설계 관점에서 왜 동기 호출 대신 이벤트를 선택하는지, 언제 메시징이 필요한지, 그 대가가 무엇인지**를 설명하고, Kafka, RabbitMQ, ack, consumer group 같은 구현 방법은 [메시징 시스템](../cloud/messaging-system.md)에서 다룹니다.
+이 문서는 **시스템 설계 관점에서 왜 동기 호출 대신 이벤트를 선택하는지, 언제 메시징이 필요한지, 그 대가가 무엇인지**를 설명하고, Kafka, RabbitMQ, ack, consumer group 같은 구현 방법은 [메시징 시스템 (Messaging System)](../cloud/messaging-system.md)에서 다룹니다.
 
 핵심은 **서비스 간 결합도와 처리 타이밍을 어떻게 느슨하게 만들 것인가**를 설계하는 데 있습니다.
 
@@ -162,7 +162,7 @@ DB 쓰기와 메시지 브로커 발행은 서로 다른 시스템이라 하나�
 
 단계가 2~3개로 단순하면 코레오그래피, 단계가 많거나 보상 순서가 중요하면 오케스트레이션을 고르는 편이 일반적입니다. Saga는 중간 상태가 외부에 보이므로(격리 부족) "결제 대기" 같은 상태를 업무적으로 정의해 둬야 합니다.
 
-2PC와 Saga의 비교, 보상 설계 상세는 [데이터베이스 트랜잭션과 일관성](../database/transaction.md), 브로커 쪽 전달 보장(`acks`, 멱등 프로듀서)은 [Kafka](../cloud/kafka.md), 일관성 모델 전반은 [분산 시스템](distributed-systems.md) 문서와 연결됩니다.
+2PC와 Saga의 비교, 보상 설계 상세는 [데이터베이스 트랜잭션과 일관성 (Database Transactions and Consistency)](../database/transaction.md), 브로커 쪽 전달 보장(`acks`, 멱등 프로듀서)은 [Kafka (Apache Kafka)](../cloud/kafka.md), 일관성 모델 전반은 [분산 시스템 (Distributed Systems)](distributed-systems.md) 문서와 연결됩니다.
 
 ---
 
@@ -185,7 +185,7 @@ DB 쓰기와 메시지 브로커 발행은 서로 다른 시스템이라 하나�
 
 ---
 
-## 이벤트 기반 아키텍처의 트레이드오프
+## 트레이드오프
 
 - **장점:** 서비스 간 결합도를 낮추고, 비동기 처리와 재처리를 쉽게 만들 수 있습니다.
 - **단점:** 최종적 일관성, 디버깅 난이도, 메시지 스키마 관리 부담이 커집니다.

@@ -82,7 +82,7 @@ Kubernetes에서는 Service가 이 역할을 맡습니다. `orders.shop.svc.clus
 | 재배포로 반영 | 어떤 설정으로 떠 있는지 배포 이력으로 추적됨 | 값 하나 바꾸는 데도 배포가 필요 |
 | 런타임 재로딩 | 빠르게 바꿀 수 있음 | 인스턴스마다 다른 값으로 동작하는 순간이 생기고 추적이 어려움 |
 
-실무에서는 설정도 코드처럼 버전 관리하고 리뷰하는 편이 안전합니다. 기능을 켜고 끄는 값은 일반 설정보다 Feature Flag로 다루는 경우가 많습니다([배포 전략과 CI/CD](ci-cd-and-deployment.md#feature-flag와-배포의-관계) 참고).
+실무에서는 설정도 코드처럼 버전 관리하고 리뷰하는 편이 안전합니다. 기능을 켜고 끄는 값은 일반 설정보다 Feature Flag로 다루는 경우가 많습니다([배포 전략과 CI/CD (Deployment Strategies and CI/CD)](ci-cd-and-deployment.md#feature-flag와-배포의-관계) 참고).
 
 ---
 
@@ -99,13 +99,13 @@ Kubernetes에서는 Service가 이 역할을 맡습니다. `orders.shop.svc.clus
 | 전체 통합 테스트 (E2E) | 실제 흐름을 그대로 검증 | 느리고 불안정하며 실패 원인 찾기가 어려움 |
 | 계약 테스트 | 서비스별 파이프라인에서 빠르게 호환성 확인 | 계약 관리 도구와 팀 간 합의가 필요 |
 
-DB 스키마도 같은 원리입니다. 컬럼을 먼저 추가하고, 코드를 바꾸고, 마지막에 옛 컬럼을 지우는 expand/contract 방식은 [스키마 마이그레이션](../database/schema-migration.md) 문서와 연결됩니다.
+DB 스키마도 같은 원리입니다. 컬럼을 먼저 추가하고, 코드를 바꾸고, 마지막에 옛 컬럼을 지우는 expand/contract 방식은 [스키마 마이그레이션 (Schema Migration)](../database/schema-migration.md) 문서와 연결됩니다.
 
 ---
 
 ## 서비스 간 호출과 복원력
 
-서비스 호출이 네트워크를 타면 부분 실패가 기본값이 됩니다. timeout, retry, circuit breaker의 원리는 [복원력 패턴](../system-design/resilience-patterns.md)에서 다루고, 여기서는 **어디에 적용할지**를 봅니다.
+서비스 호출이 네트워크를 타면 부분 실패가 기본값이 됩니다. timeout, retry, circuit breaker의 원리는 [복원력 패턴 (Resilience Patterns)](../system-design/resilience-patterns.md)에서 다루고, 여기서는 **어디에 적용할지**를 봅니다.
 
 | **적용 위치** | **장점** | **주의점** |
 | --- | --- | --- |
@@ -114,7 +114,7 @@ DB 스키마도 같은 원리입니다. 컬럼을 먼저 추가하고, 코드를
 
 운영에서 자주 나는 사고는 **재시도 증폭**입니다. 클라이언트 → A → B → C 체인에서 클라이언트, A, B가 각각 최대 3번 시도(최초 1회 + 재시도 2회)하면, 요청 하나에 C는 최대 3 × 3 × 3 = 27번 호출됩니다. 재시도는 한 계층에서만 하고, 상위 호출의 남은 시간(deadline)을 하위로 전파해 이미 포기한 요청을 계속 처리하지 않게 합니다.
 
-동기 호출 체인이 길어지면 지연과 장애가 그대로 전파됩니다. 후속 처리처럼 즉시 응답이 필요 없는 흐름은 [메시징 시스템](messaging-system.md)으로 비동기화하고, 메시 도입 판단은 [서비스 메시](service-mesh.md) 문서에서 이어집니다.
+동기 호출 체인이 길어지면 지연과 장애가 그대로 전파됩니다. 후속 처리처럼 즉시 응답이 필요 없는 흐름은 [메시징 시스템 (Messaging System)](messaging-system.md)으로 비동기화하고, 메시 도입 판단은 [서비스 메시 (Service Mesh)](service-mesh.md) 문서에서 이어집니다.
 
 ---
 
@@ -124,18 +124,18 @@ DB 스키마도 같은 원리입니다. 컬럼을 먼저 추가하고, 코드를
 
 ### 서비스 간 쓰기: Saga
 
-여러 서비스에 걸친 작업은 하나의 DB 트랜잭션으로 묶을 수 없으므로, 로컬 트랜잭션을 이어 붙이고 실패하면 보상 작업으로 되돌립니다. Saga의 기본 개념은 [데이터베이스 트랜잭션과 일관성](../database/transaction.md#saga-패턴), 두 방식을 고르는 설계 관점은 [메시징 및 이벤트 기반 아키텍처 (Event-Driven Architecture)](../system-design/event-driven-architecture.md#saga-코레오그래피와-오케스트레이션) 문서에 있습니다.
+여러 서비스에 걸친 작업은 하나의 DB 트랜잭션으로 묶을 수 없으므로, 로컬 트랜잭션을 이어 붙이고 실패하면 보상 작업으로 되돌립니다. Saga의 기본 개념은 [데이터베이스 트랜잭션과 일관성 (Database Transactions and Consistency)](../database/transaction.md#saga-패턴), 두 방식을 고르는 설계 관점은 [메시징 및 이벤트 기반 아키텍처 (Event-Driven Architecture)](../system-design/event-driven-architecture.md#saga-코레오그래피와-오케스트레이션) 문서에 있습니다.
 
 | **방식** | **동작** | **장점** | **주의점** |
 | --- | --- | --- | --- |
 | 오케스트레이션 (Orchestration) | 중앙 조정자가 각 단계를 호출하고 보상을 지시 | 흐름이 한곳에 보여 추적과 변경이 쉬움 | 조정자에 로직이 몰리고 결합이 생김 |
 | 코레오그래피 (Choreography) | 각 서비스가 이벤트를 듣고 다음 단계를 스스로 수행 | 서비스 간 결합이 낮음 | 전체 흐름이 코드 여러 곳에 흩어져 디버깅이 어려움 |
 
-단계가 많고 보상 순서가 중요하면 오케스트레이션(Temporal, Step Functions 같은 워크플로우 엔진 포함)이, 단계가 적고 후속 반응이 느슨하면 코레오그래피가 다루기 쉽습니다. 워크플로우 엔진은 [작업 스케줄링과 워크플로우](job-scheduling-and-workflows.md)와 이어집니다.
+단계가 많고 보상 순서가 중요하면 오케스트레이션(Temporal, Step Functions 같은 워크플로우 엔진 포함)이, 단계가 적고 후속 반응이 느슨하면 코레오그래피가 다루기 쉽습니다. 워크플로우 엔진은 [작업 스케줄링과 워크플로우 (Job Scheduling and Workflows)](job-scheduling-and-workflows.md)와 이어집니다.
 
 ### 이벤트 발행: Outbox
 
-"DB에 주문을 저장하고 이벤트를 발행한다"는 두 동작은 원자적이지 않습니다. 저장은 됐는데 발행이 실패하면 다른 서비스는 주문을 모릅니다. 그래서 이벤트를 같은 DB 트랜잭션에 outbox 테이블로 기록하고 별도 프로세스가 발행하는 **Transactional Outbox**를 씁니다. 발행은 at-least-once이므로 소비자는 멱등해야 합니다. 구현 상세는 [분산 데이터 처리](../data-platform/distributed-data-processing.md#outbox-pattern), 멱등성 설계는 [멱등성과 재시도](../system-design/idempotency-and-retry.md) 문서를 참고합니다.
+"DB에 주문을 저장하고 이벤트를 발행한다"는 두 동작은 원자적이지 않습니다. 저장은 됐는데 발행이 실패하면 다른 서비스는 주문을 모릅니다. 그래서 이벤트를 같은 DB 트랜잭션에 outbox 테이블로 기록하고 별도 프로세스가 발행하는 **Transactional Outbox**를 씁니다. 발행은 at-least-once이므로 소비자는 멱등해야 합니다. 구현 상세는 [분산 데이터 처리 (Distributed Data Processing)](../data-platform/distributed-data-processing.md#outbox-pattern), 멱등성 설계는 [멱등성과 재시도 (Idempotency and Retry)](../system-design/idempotency-and-retry.md) 문서를 참고합니다.
 
 ### 서비스 간 조회
 
@@ -154,7 +154,7 @@ DB 스키마도 같은 원리입니다. 컬럼을 먼저 추가하고, 코드를
 - **공통 필드:** 서비스 이름, 버전, 인스턴스, trace ID를 모든 로그와 메트릭에 붙여야 "배포 직후 이 버전에서만 에러가 난다" 같은 분석이 가능합니다.
 - **서비스 단위 대시보드:** 각 서비스의 요청 수, 에러율, 지연(RED)을 같은 형식으로 보여 줘야 어느 서비스가 먼저 나빠졌는지 비교할 수 있습니다.
 
-수집 파이프라인, 메트릭 타입, 샘플링 같은 구현 상세는 [로깅 및 모니터링](logging-monitoring.md) 문서에서 다룹니다.
+수집 파이프라인, 메트릭 타입, 샘플링 같은 구현 상세는 [로깅 및 모니터링 (Logging & Monitoring)](logging-monitoring.md) 문서에서 다룹니다.
 
 ---
 

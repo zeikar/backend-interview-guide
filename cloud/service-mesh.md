@@ -130,7 +130,7 @@ Istio의 ambient 모드는 1.24에서 GA가 되었고, 프록시를 Pod 밖으�
 
 ## API Gateway와의 차이
 
-API Gateway는 외부에서 들어오는 **north-south** 트래픽의 입구 정책(외부 인증, quota, 요청 변환)을, 서비스 메시는 내부 서비스끼리 오가는 **east-west** 트래픽의 통신 정책(mTLS, 재시도, 트래픽 분할)을 다룹니다. 둘은 대체 관계가 아니라 함께 쓰는 경우가 많고, 자세한 비교는 [API Gateway와 Edge 패턴](api-gateway-and-edge-patterns.md#api-gateway와-서비스-메시) 문서에 있습니다.
+API Gateway는 외부에서 들어오는 **north-south** 트래픽의 입구 정책(외부 인증, quota, 요청 변환)을, 서비스 메시는 내부 서비스끼리 오가는 **east-west** 트래픽의 통신 정책(mTLS, 재시도, 트래픽 분할)을 다룹니다. 둘은 대체 관계가 아니라 함께 쓰는 경우가 많고, 자세한 비교는 [API Gateway와 Edge 패턴 (API Gateway and Edge Patterns)](api-gateway-and-edge-patterns.md#api-gateway와-서비스-메시) 문서에 있습니다.
 
 ---
 

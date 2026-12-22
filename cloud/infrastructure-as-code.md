@@ -18,7 +18,7 @@ nav_order: 8
 - [Plan, Apply, Review Workflow](#plan-apply-review-workflow)
 - [모듈화와 재사용](#모듈화와-재사용)
 - [비밀정보와 IaC의 경계](#비밀정보와-iac의-경계)
-- [운영 시 자주 보는 포인트](#운영-시-자주-보는-포인트)
+- [운영 포인트](#운영-포인트)
 - [면접 포인트](#면접-포인트)
 - [참고 자료](#참고-자료)
 
@@ -35,7 +35,7 @@ nav_order: 8
 
 면접관이 보는 것은 **인프라를 코드처럼 버전 관리하고, 리뷰하고, 자동화할 수 있는가**입니다.
 
-배포 흐름과 릴리스 안전성은 [배포 전략과 CI/CD (Deployment Strategies and CI/CD)](ci-cd-and-deployment.md), 컨테이너/오케스트레이션은 [Kubernetes](kubernetes.md) 문서에서 다룹니다.
+이 문서는 **state 관리, drift 감지, 변경 리뷰 흐름**을 다룹니다. 배포 흐름과 릴리스 안전성은 [배포 전략과 CI/CD (Deployment Strategies and CI/CD)](ci-cd-and-deployment.md), 컨테이너/오케스트레이션은 [Kubernetes](kubernetes.md) 문서에서 다룹니다.
 
 ---
 
@@ -261,7 +261,7 @@ IaC는 secret을 **어디에 둘지와 누가 접근할지**는 관리할 수 �
 
 ---
 
-## 운영 시 자주 보는 포인트
+## 운영 포인트
 
 - **state backend 보호:** 원격 저장, 잠금, 권한 제어
 - **drift 감지:** 수동 변경이 끼지 않았는지 주기적 확인

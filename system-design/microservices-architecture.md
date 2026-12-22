@@ -15,7 +15,7 @@ nav_order: 17
 - [데이터 분리와 팀 경계](#데이터-분리와-팀-경계)
 - [서비스 간 통신과 결합도](#서비스-간-통신과-결합도)
 - [언제 도입할까](#언제-도입할까)
-- [마이크로서비스의 트레이드오프](#마이크로서비스의-트레이드오프)
+- [트레이드오프](#트레이드오프)
 - [면접 포인트](#면접-포인트)
 - [참고 자료](#참고-자료)
 
@@ -25,7 +25,7 @@ nav_order: 17
 
 **마이크로서비스 아키텍처(Microservices Architecture)** 는 하나의 시스템을 여러 독립 서비스로 나누고, 각 서비스가 자체 배포와 확장을 할 수 있도록 경계를 설계하는 방식입니다.[^fowler-microservices]
 
-이 문서는 **시스템 설계 관점에서 왜 서비스를 분리하는지, 언제 마이크로서비스가 필요한지, 어떤 대가가 따르는지**를 설명하고, 서비스 메시, gRPC, 배포 파이프라인 같은 구현과 운영은 [마이크로서비스 운영](../cloud/microservices.md), [gRPC](../cloud/grpc.md), [서비스 메시](../cloud/service-mesh.md)에서 다룹니다.
+이 문서는 **시스템 설계 관점에서 왜 서비스를 분리하는지, 언제 마이크로서비스가 필요한지, 어떤 대가가 따르는지**를 설명하고, 서비스 메시, gRPC, 배포 파이프라인 같은 구현과 운영은 [마이크로서비스 운영 (Microservices in Practice)](../cloud/microservices.md), [gRPC](../cloud/grpc.md), [서비스 메시 (Service Mesh)](../cloud/service-mesh.md)에서 다룹니다.
 
 핵심은 **독립적으로 바꾸고 확장할 수 있는 경계를 찾는 것**입니다.
 
@@ -119,9 +119,9 @@ DB를 나눈 뒤 생기는 문제에는 이름이 붙은 대표 해법이 있습
 
 | **문제** | **대표 해법** | **더 볼 곳** |
 | --- | --- | --- |
-| 여러 서비스에 걸친 쓰기 | Saga (로컬 트랜잭션 + 보상) | [이벤트 기반 아키텍처](event-driven-architecture.md#saga-코레오그래피와-오케스트레이션), [트랜잭션과 일관성](../database/transaction.md) |
-| DB 쓰기와 이벤트 발행의 원자성 | Transactional Outbox | [이벤트 기반 아키텍처](event-driven-architecture.md#dual-write-문제와-transactional-outbox) |
-| 여러 서비스 데이터를 합친 조회 | API Composition, CQRS 읽기 모델 | [이벤트 기반 아키텍처](event-driven-architecture.md#이벤트-소싱과-cqrs-개요) |
+| 여러 서비스에 걸친 쓰기 | Saga (로컬 트랜잭션 + 보상) | [메시징 및 이벤트 기반 아키텍처 (Event-Driven Architecture)](event-driven-architecture.md#saga-코레오그래피와-오케스트레이션), [데이터베이스 트랜잭션과 일관성 (Database Transactions and Consistency)](../database/transaction.md) |
+| DB 쓰기와 이벤트 발행의 원자성 | Transactional Outbox | [메시징 및 이벤트 기반 아키텍처 (Event-Driven Architecture)](event-driven-architecture.md#dual-write-문제와-transactional-outbox) |
+| 여러 서비스 데이터를 합친 조회 | API Composition, CQRS 읽기 모델 | [메시징 및 이벤트 기반 아키텍처 (Event-Driven Architecture)](event-driven-architecture.md#이벤트-소싱과-cqrs-개요) |
 
 ---
 
@@ -152,7 +152,7 @@ DB를 나눈 뒤 생기는 문제에는 이름이 붙은 대표 해법이 있습
 - 관측성 부족
 - 데이터 최신성 불일치
 
-관련 구현 방법은 [마이크로서비스 운영](../cloud/microservices.md), [gRPC](../cloud/grpc.md), [메시징 시스템](../cloud/messaging-system.md), [서비스 메시](../cloud/service-mesh.md)에서 다룹니다.
+관련 구현 방법은 [마이크로서비스 운영 (Microservices in Practice)](../cloud/microservices.md), [gRPC](../cloud/grpc.md), [메시징 시스템 (Messaging System)](../cloud/messaging-system.md), [서비스 메시 (Service Mesh)](../cloud/service-mesh.md)에서 다룹니다.
 
 ---
 
@@ -180,7 +180,7 @@ DB를 나눈 뒤 생기는 문제에는 이름이 붙은 대표 해법이 있습
 
 ---
 
-## 마이크로서비스의 트레이드오프
+## 트레이드오프
 
 - **장점:** 독립 배포, 선택적 확장, 장애 격리, 팀 자율성을 얻을 수 있습니다.
 - **단점:** 분산 시스템 복잡도, 데이터 일관성 문제, 테스트·관측성 비용이 커집니다.
