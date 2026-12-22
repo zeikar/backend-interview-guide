@@ -112,7 +112,7 @@ Protocol Buffers의 기본값, presence, schema evolution 같은 세부 포맷 �
 
 ## 로드 밸런싱: 왜 한 Pod에 몰리는가
 
-"Kubernetes에서 gRPC 서버를 3개 띄웠는데 트래픽이 한 Pod에만 몰려요"는 gRPC 운영의 대표 질문입니다.
+"Kubernetes에서 gRPC 서버를 3개 띄웠는데 트래픽이 한 Pod에만 몰려요."는 gRPC 운영의 대표 질문입니다.
 
 원인은 **HTTP/2의 장기 연결과 연결 단위 분산**의 조합입니다. gRPC 클라이언트는 연결 하나를 오래 유지하며 그 위에 수많은 요청을 다중화합니다. 그런데 L4 로드 밸런서나 Kubernetes ClusterIP Service는 **연결을 맺을 때** 대상을 고르므로, 한 번 연결된 클라이언트의 모든 요청이 같은 Pod로 갑니다. 나중에 Pod를 늘려도 기존 연결은 옮겨 가지 않습니다.[^grpc-lb]
 

@@ -13,13 +13,20 @@
 </script>
 {% endif %}
 <meta property="og:image" content="https://dogimg.vercel.app/api/og?url={{ page.url | absolute_url | url_encode }}" />
-<meta name="theme-color" content="#0f4c81">
+<meta name="theme-color" content="#fbfcfd">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<script>
+  // Styled before the first paint: home, category index, or article.
+  document.documentElement.classList.add("{% if page.url == '/' %}is-home{% elsif page.has_children %}is-category{% else %}is-article{% endif %}");
+</script>
 <script>
   window.GUIDE_SEARCH_DATA_URL = "{{ '/search-data.json' | relative_url }}";
 </script>
 <script defer src="{{ '/assets/js/hangul-keyboard-utils.js' | relative_url }}"></script>
 <script defer src="{{ '/assets/js/search-utils.js' | relative_url }}"></script>
 <script defer src="{{ '/assets/js/search.js' | relative_url }}"></script>
+<script defer src="{{ '/assets/js/guide.js' | relative_url }}"></script>
 
 {% if page.url == "/" %}
 <script type="application/ld+json">

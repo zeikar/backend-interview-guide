@@ -1,13 +1,21 @@
-$body-background-color: #f8fafc;
-$sidebar-color: #eff4fb;
+// Whiteboard: cold white board, black marker, blue marker for links.
+// The red marker (follow-up questions) lives in custom.scss.
+$body-background-color: #fbfcfd;
+$sidebar-color: #fbfcfd;
 $search-background-color: #ffffff;
-$table-background-color: #ffffff;
-$code-background-color: #f1f5f9;
-$feedback-color: #eef2ff;
-$body-text-color: #0f172a;
-$body-heading-color: #0f172a;
-$nav-child-link-color: #334155;
-$link-color: #0f4c81;
-$btn-primary-color: #0f4c81;
-$base-button-color: #dbe7f3;
-$border-color: #d7e3f0;
+$table-background-color: transparent;
+$code-background-color: #f0f3f7;
+$feedback-color: #eef3fd;
+$body-text-color: #17191e;
+$body-heading-color: #17191e;
+$nav-child-link-color: #5b6472;
+$link-color: #1d4ed8;
+$btn-primary-color: #1d4ed8;
+$base-button-color: #f0f3f7;
+$border-color: #e1e6ed;
+
+$body-font-family: "Pretendard Variable", Pretendard, -apple-system,
+  blinkmacsystemfont, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+
+// About 40 Korean characters per line at the 17px body size.
+$content-width: 48rem;

@@ -70,7 +70,6 @@
               >
                 <div class="guide-search-result__meta">
                   <span class="guide-search-result__category">${escapeHtml(item.category)}</span>
-                  <span class="search-result-rel-url">${escapeHtml(item.url)}</span>
                 </div>
                 <strong class="search-result-title">${highlightText(
                   item.title,

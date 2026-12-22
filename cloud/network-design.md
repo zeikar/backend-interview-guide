@@ -202,7 +202,7 @@ private subnet의 리소스가 외부로 나가야 하지만 외부에서 직접
 | 비용 | 추가 요금 없음 | 시간당 요금 + 처리 데이터량 요금 |
 | 온프레미스, 피어링 VPC에서 접근 | 불가 | 가능 |
 
-"private subnet에서 S3로 가는 트래픽 때문에 NAT 비용이 많이 나와요"라는 상황의 기본 답은 **S3 gateway endpoint**입니다. 추가 요금 없이 NAT를 우회하기 때문입니다.[^aws-s3-gateway-endpoint] 온프레미스에서도 같은 경로로 S3에 접근해야 할 때만 interface endpoint를 더합니다.[^aws-privatelink] DB는 보통 private subnet과 내부 IP 경로로 접근하며, endpoint 지원 여부는 서비스별로 다릅니다.
+"private subnet에서 S3로 가는 트래픽 때문에 NAT 비용이 많이 나와요."라는 상황의 기본 답은 **S3 gateway endpoint**입니다. 추가 요금 없이 NAT를 우회하기 때문입니다.[^aws-s3-gateway-endpoint] 온프레미스에서도 같은 경로로 S3에 접근해야 할 때만 interface endpoint를 더합니다.[^aws-privatelink] DB는 보통 private subnet과 내부 IP 경로로 접근하며, endpoint 지원 여부는 서비스별로 다릅니다.
 
 정리하면 **어떤 트래픽은 NAT를 거치고, 어떤 트래픽은 internal LB나 VPC endpoint가 더 나은지**를 트래픽 종류별로 나눠 설명할 수 있어야 합니다.
 

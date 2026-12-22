@@ -12,6 +12,15 @@ This repository is a Korean backend interview guide organized as Markdown conten
 - Every content `.md` file must start with YAML front matter (`title`, `description`, `parent`, `nav_order`). Category READMEs additionally require `has_children`, `has_toc`, and `permalink`. See `style-guide.md` for the full template.
 - Prefer the repo-local checker at `scripts/check_markdown_links.py` after markdown edits that touch headings, anchors, or links.
 - After editing `assets/js/search-utils.js`, run `node --test tests/search-utils.test.js` to verify search logic.
+- Preview the site locally with `bundle install` (once, after `bundle config set --local path vendor/bundle`) and `bundle exec jekyll serve`, then open `http://localhost:4000/backend-interview-guide/`. The `Gemfile` pins the versions GitHub Pages uses. The build needs a UTF-8 locale because the styles use Korean heading IDs.
+
+## Site Design
+
+- Page colors live in `_sass/color_schemes/guide.scss`; `_sass/custom/custom.scss` reuses them and adds the marker red, code, search highlight, and control border colors. GitHub Pages compiles them with Ruby Sass 3.7, so avoid newer Sass features such as `@use` and `math.div`.
+- The red marker hook means "a follow-up question". `assets/js/guide.js` adds it to a paragraph or list item that opens with a quoted question, unless the paragraph comes right after a heading. The quote must end in `?` or `.` inside the quotation marks; one ending in `겠습니다.` is a candidate's answer and is skipped. Keep red for this only.
+- The styles rely on the document structure: an article's `## 목차` must be followed directly by its list and a `---`, since wide screens move that list to the right rail. On the home page and category pages, the `## 목차` list is the page's main navigation.
+- Root `README.md` is both the GitHub front page and the site's home page, so check a change to it in both.
+- `_includes/components/nav/links.html` and `_includes/components/header.html` override just-the-docs v0.10.1. Compare them with the theme when bumping `remote_theme`.
 
 ## Writing Tips
 

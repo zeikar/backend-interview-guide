@@ -1,175 +1,73 @@
-.site-promo-banner {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 0.75rem;
-  align-items: center;
-  margin-bottom: 1rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid #d7e3f0;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #f8fbff 0%, #edf5ff 100%);
-  color: #1e293b;
-  font-size: 0.9rem;
+// Page colors come from color_schemes/guide.scss.
+$ink: $body-text-color;
+$grey: $nav-child-link-color;
+$line: $border-color;
+$blue: $link-color;
+$blue-wash: $feedback-color;
+$control-line: #87919f;
+$code-green: #2f6f3e;
+
+// Red marker strokes (#d92d20) that lead into a follow-up question: a long one for
+// the home page, a heavier one that still reads as a marker at text size.
+$hook: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -6 48 46' fill='none' stroke='%23d92d20' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5-3c-1.5 17 2 30.500 16 32.500 7 1 14 .5 21-.8'/%3E%3Cpath d='M33 20.500c3.500 2.200 6.500 5 9.500 8-2.500 2.800-4.500 5.500-6 9'/%3E%3C/svg%3E");
+$hook-inline: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 42' fill='none' stroke='%23d92d20' stroke-width='5.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4c-1.500 13 3 23.500 16 25.500 7 1 14 .5 21-.8'/%3E%3Cpath d='M32 19.500c3.500 2.200 7 5.500 10 9-2.500 2.800-5 6-6.500 9.500'/%3E%3C/svg%3E");
+
+// The theme fixes these from its own default widths before the color scheme loads,
+// so $content-width can't stand in for them.
+$md: map-get($media-queries, md);
+$lg: map-get($media-queries, lg);
+$below-md: $md - 0.0625rem;
+
+// Contents rail on the right of an article. Below this width it stays inline.
+$rail-width: 14.5rem;
+$rail-min: 80rem;
+$page-width: $nav-width + $content-width + $rail-width;
+
+// Base
+
+// The theme shrinks the root to 14px on phones, too small for Korean text.
+html {
+  font-size: 1rem !important;
 }
 
-.site-promo-banner strong {
-  color: #0f172a;
+body {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+:focus-visible {
+  outline: 2px solid $blue;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+// Page frame
+
+@media (min-width: $rail-min) {
+  .side-bar {
+    width: calc((100% - #{$page-width}) / 2 + #{$nav-width});
+  }
+
+  .side-bar + .main {
+    max-width: $content-width + $rail-width;
+    margin-left: calc((100% - #{$page-width}) / 2 + #{$nav-width});
+  }
+
+  .is-article .main-content-wrap {
+    max-width: $content-width;
+  }
 }
 
 .main-header {
   position: relative;
   z-index: 40;
   overflow: visible;
-  border-bottom: 1px solid #d7e3f0;
-  background: rgba(248, 250, 252, 0.9);
-  backdrop-filter: blur(8px);
-}
-
-.search {
-  position: relative;
-  z-index: 60;
-}
-
-.search-input,
-.search-results {
-  border-color: #c9d9ea;
-}
-
-.search-results {
-  z-index: 80;
-}
-
-.search-input:focus {
-  box-shadow: 0 0 0 3px rgba(15, 76, 129, 0.14);
-}
-
-.side-bar {
-  border-right: 1px solid #d7e3f0;
-}
-
-.site-title,
-.site-button,
-.nav-list .nav-list-link,
-.nav-list .nav-list-expander {
-  color: #0f172a;
-}
-
-.nav-list .nav-list-item > .nav-list-link.active,
-.nav-list .nav-list-item > .nav-list-expander.active,
-.nav-list .nav-list-item > .nav-list-link:hover,
-.nav-list .nav-list-item > .nav-list-expander:hover {
-  background-image: linear-gradient(90deg, rgba(15, 76, 129, 0.12), rgba(15, 76, 129, 0));
-  color: #0f4c81;
-}
-
-.breadcrumb-nav,
-.page-header,
-.main-content-wrap {
-  border-color: #d7e3f0;
-}
-
-.main-content h1,
-.main-content h2,
-.main-content h3 {
-  letter-spacing: -0.02em;
-}
-
-.main-content h1 {
-  margin-bottom: 1rem;
-}
-
-.main-content p,
-.main-content li {
-  color: #334155;
-}
-
-.main-content code {
-  border-radius: 6px;
-}
-
-.main-content pre,
-.main-content table,
-.main-content blockquote {
-  border-radius: 10px;
-}
-
-// Adjacent footnotes otherwise read as one number (10, 11, 12 -> 101112).
-// The word joiner (U+2060) keeps "[" from wrapping away from its sentence.
-.main-content a.footnote::before {
-  content: "\2060[";
-}
-
-.main-content a.footnote::after {
-  content: "]";
-}
-
-.guide-hero {
-  margin: 1rem 0 2rem;
-  padding: 1.25rem;
-  border: 1px solid #d7e3f0;
-  border-radius: 14px;
-  background: linear-gradient(180deg, #f8fbff 0%, #eef5ff 100%);
-}
-
-.guide-hero p:last-child,
-.guide-section p:last-child {
-  margin-bottom: 0;
-}
-
-.guide-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 0.9rem;
-  margin: 1.25rem 0 2rem;
-}
-
-.guide-card {
-  display: block;
-  padding: 1rem;
-  border: 1px solid #d7e3f0;
-  border-radius: 12px;
-  background: #ffffff;
-  color: inherit;
-  text-decoration: none;
-  transition: transform 120ms ease, box-shadow 120ms ease, border-color 120ms ease;
-}
-
-.guide-card:hover {
-  transform: translateY(-1px);
-  border-color: #94b8d8;
-  box-shadow: 0 12px 24px rgba(15, 23, 42, 0.08);
-  text-decoration: none;
-}
-
-.guide-card strong {
-  display: block;
-  margin-bottom: 0.35rem;
-  color: #0f172a;
-}
-
-.guide-card span {
-  color: #475569;
-  font-size: 0.92rem;
-}
-
-.guide-section {
-  margin: 1.5rem 0 2rem;
-  padding: 1rem 1.1rem;
-  border-left: 4px solid #0f4c81;
-  background: rgba(255, 255, 255, 0.7);
-}
-
-.guide-eyebrow {
-  margin: 0 0 0.35rem;
-  color: #0f4c81;
-  font-size: 0.8rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.search-results-list {
-  padding: 0.35rem 0;
 }
 
 .main-content-wrap {
@@ -177,20 +75,201 @@
   z-index: 1;
 }
 
+.aux-nav .site-button {
+  color: $grey;
+
+  &:hover {
+    color: $blue;
+    background-image: none;
+  }
+}
+
+// Sidebar
+
+.site-header {
+  border-bottom: 0;
+}
+
+.site-title {
+  color: $ink;
+  font-size: 1rem !important;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+
+  &:hover {
+    color: $blue;
+    background-image: none;
+  }
+}
+
+.site-nav {
+  @media (min-width: $md) {
+    padding-top: 1.5rem;
+  }
+}
+
+.nav-list .nav-list-item {
+  font-size: 1rem !important;
+
+  @media (min-width: $md) {
+    font-size: 0.875rem !important;
+  }
+
+  .nav-list-link {
+    color: $ink;
+
+    &:hover {
+      color: $blue;
+      background-image: none;
+    }
+
+    &.active {
+      color: $blue;
+      background-image: none;
+      box-shadow: inset 3px 0 0 $blue;
+
+      @media (min-width: $md) {
+        background: linear-gradient($blue, $blue) 1.125rem 50% / 3px 1.25rem no-repeat;
+        box-shadow: none;
+      }
+    }
+  }
+
+  .nav-list-expander {
+    color: $grey;
+
+    &:hover {
+      color: $blue;
+      background-image: none;
+    }
+  }
+
+  > .nav-list {
+    padding-left: 0;
+
+    .nav-list-item .nav-list-link {
+      padding-left: 1.75rem;
+
+      @media (min-width: $md) {
+        padding-left: 2.75rem;
+      }
+
+      &:not(.active):not(:hover) {
+        color: $grey;
+      }
+
+      &.active {
+        color: $blue;
+
+        @media (min-width: $md) {
+          background-position: 1.875rem 50%;
+        }
+      }
+    }
+  }
+}
+
+.guide-nav-footer {
+  width: 100%;
+  padding: 0 1rem 1rem;
+  color: $grey;
+  font-size: 0.75rem;
+  line-height: 1.7;
+
+  a {
+    color: inherit;
+  }
+
+  @media (min-width: $md) {
+    padding: 1rem 2rem 1.25rem;
+  }
+
+  @media (min-width: $lg) {
+    width: $nav-width;
+  }
+}
+
+// On phones the sidebar sits above the article, so its footer waits for the menu.
+@media (max-width: $below-md) {
+  .site-nav:not(.nav-open) ~ .guide-nav-footer {
+    display: none;
+  }
+}
+
+// Search
+
+.search {
+  position: relative;
+  z-index: 60;
+}
+
+.search-input-wrap {
+  border: 1px solid $control-line;
+  border-radius: 6px;
+  box-shadow: none;
+
+  &:focus-within {
+    border-color: $blue;
+    box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+  }
+
+  @media (min-width: $md) {
+    top: 0.625rem;
+    left: 2rem;
+    width: calc(100% - 3.5rem);
+    height: 2.5rem !important;
+    border-radius: 6px;
+  }
+}
+
+.search-input {
+  padding-left: 2.6rem;
+  background-color: $search-background-color;
+
+  // The box around it shows focus.
+  &:focus-visible {
+    outline: 0;
+  }
+
+  @media (min-width: $md) {
+    padding-left: 2.6rem;
+    font-size: 0.9375rem;
+  }
+}
+
+.search-label,
+.search-label:focus {
+  padding-left: 0.8rem;
+
+  .search-icon {
+    color: $grey;
+  }
+}
+
+.search-results {
+  z-index: 80;
+  border: 1px solid $line;
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(23, 25, 30, 0.1);
+
+  @media (min-width: $md) {
+    left: 2rem;
+  }
+}
+
+.search-results-list {
+  padding: 0.35rem 0;
+}
+
 .guide-search-result {
   display: block;
   padding: 0.85rem 1rem;
-}
 
-.guide-search-result.active {
-  background: #edf5ff;
-  box-shadow: inset 0 0 0 1px #d5e6f8;
-  text-decoration: none;
-}
-
-.guide-search-result:hover {
-  background: #f8fbff;
-  text-decoration: none;
+  &:hover,
+  &.active {
+    background: $blue-wash;
+    text-decoration: none;
+  }
 }
 
 .guide-search-result__meta {
@@ -201,38 +280,29 @@
   margin-bottom: 0.15rem;
 }
 
-.guide-search-result__category,
+.guide-search-result__category {
+  display: block;
+  color: $grey;
+  font-size: 0.75rem;
+}
+
 .guide-search-empty {
   display: block;
-  font-size: 0.74rem;
-}
-
-.guide-search-result__category {
-  color: #0f4c81;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.guide-search-empty {
   padding: 0.9rem 1rem;
-  color: #475569;
-}
-
-.search-result-rel-url {
-  color: #64748b;
-  font-size: 0.75rem;
+  color: $grey;
+  font-size: 0.875rem;
 }
 
 .search-result-title {
   display: block;
+  width: auto;
   margin-bottom: 0.2rem;
 }
 
 .search-result-preview {
-  color: #475569;
+  color: $grey;
   font-size: 0.86rem;
-  line-height: 1.45;
+  line-height: 1.5;
 }
 
 .guide-search-highlight {
@@ -246,25 +316,570 @@
   background: #ffe08a;
 }
 
-.guide-nav-footer {
-  padding: 0.5rem 0;
+// Article text
+
+.breadcrumb-nav-list-item {
+  color: $grey;
+  font-size: 0.8125rem !important;
 }
 
-@media (max-width: 50rem) {
-  .site-promo-banner {
-    padding: 0.65rem 0.85rem;
+.main-content {
+  font-size: 1.0625rem;
+  line-height: 1.75;
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    letter-spacing: -0.02em;
   }
 
-  .guide-hero,
-  .guide-section {
-    padding: 1rem;
+  h1 {
+    margin-bottom: 1.5rem;
+    font-size: 2rem !important;
+    font-weight: 800;
+    line-height: 1.3 !important;
+
+    @media (min-width: $md) {
+      font-size: 2.375rem !important;
+    }
   }
 
-  .guide-search-result__meta {
+  h2 {
+    margin-top: 3rem;
+    margin-bottom: 0.75rem;
+    font-size: 1.5rem !important;
+    font-weight: 700;
+    line-height: 1.4 !important;
+
+    @media (min-width: $md) {
+      font-size: 1.625rem !important;
+    }
+  }
+
+  h3 {
+    margin-top: 2.5rem;
+    margin-bottom: 0.5rem;
+    font-size: 1.25rem !important;
+    font-weight: 700;
+    line-height: 1.45 !important;
+  }
+
+  hr {
+    margin: 2.75rem 0 2.25rem;
+  }
+
+  hr + h2 {
+    margin-top: 0;
+  }
+
+  li {
+    margin: 0.4em 0;
+  }
+
+  strong {
+    font-weight: 650;
+  }
+
+  code {
+    border: 0;
+    font-size: 0.85em;
+  }
+
+  :not(pre) > code {
+    padding: 0.15em 0.3em;
+  }
+
+  pre {
+    font-size: 0.875rem;
+    line-height: 1.6;
+  }
+
+  pre code {
+    padding: 0;
+    font-size: 1em;
+    line-height: inherit;
+  }
+
+  .highlighter-rouge,
+  main > pre {
+    border-radius: 6px;
+  }
+
+  div.highlighter-rouge div.highlight {
+    padding: 1rem 1.125rem;
+    border-radius: 6px;
+  }
+
+  // Red is kept for questions, and slanted Hangul is hard to read.
+  .highlight span {
+    color: inherit;
+    background: none;
+    font-style: normal;
+  }
+
+  .highlight {
+    .c,
+    .c1,
+    .cm,
+    .cs {
+      color: $grey;
+    }
+
+    .k,
+    .kc,
+    .kd,
+    .kn,
+    .kr,
+    .kt,
+    .nt,
+    .ow {
+      color: $blue;
+    }
+
+    .s,
+    .s1,
+    .s2,
+    .sa,
+    .sb,
+    .se,
+    .dl {
+      color: $code-green;
+    }
+  }
+
+
+  // Blocks in a language Rouge doesn't know get no wrapper from the theme.
+  main > pre {
+    margin-bottom: 1rem;
+    padding: 1rem 1.125rem;
+    overflow-x: auto;
+    background-color: $code-background-color;
+  }
+
+  blockquote {
+    margin: 1.25em 0;
+    color: $grey;
+  }
+
+  // Every line of this summary is bold in the source, which cancels the emphasis.
+  #면접-포인트 + ul strong {
+    font-weight: 500;
+  }
+
+  .footnotes {
+    color: $grey;
+    font-size: 0.875rem;
+  }
+
+  // Adjacent footnotes otherwise read as one number (10, 11, 12 -> 101112).
+  // The word joiner (U+2060) keeps "[" from wrapping away from its sentence.
+  a.footnote::before {
+    content: "\2060[";
+  }
+
+  a.footnote::after {
+    content: "]";
+  }
+}
+
+// guide.js marks paragraphs and list items that open with a follow-up question.
+.main-content p.is-question {
+  position: relative;
+  padding-left: 1.6rem;
+
+  &::before {
+    position: absolute;
+    top: 0.36em;
+    left: 0;
+    width: 1.15rem;
+    height: 1.05rem;
+    background: $hook-inline center / contain no-repeat;
+    content: "";
+  }
+}
+
+.main-content li.is-question::before {
+  width: 1.15rem;
+  height: 1.05rem;
+  margin-top: 0.36em;
+  margin-left: -1.5rem;
+  background: $hook-inline center / contain no-repeat;
+  content: "";
+}
+
+// Tables
+
+.table-wrapper {
+  margin-top: 1.25rem;
+  margin-bottom: 1.75rem;
+  border-top: 1px solid $ink;
+  border-bottom: 1px solid $line;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+table {
+  border-collapse: collapse;
+}
+
+th,
+td {
+  min-width: 6.5rem;
+  padding: 0.7rem 1rem 0.7rem 0;
+  border-left: 0;
+  font-size: 0.9375rem !important;
+  line-height: 1.6;
+  text-align: left;
+  vertical-align: top;
+
+  &:last-child {
+    padding-right: 0;
+  }
+}
+
+thead th {
+  font-weight: 700;
+}
+
+tbody td:first-child {
+  font-weight: 600;
+}
+
+// Contents list of an article
+
+.is-article .main-content #목차 {
+  margin-top: 0;
+  color: $grey;
+  font-size: 0.875rem !important;
+  letter-spacing: 0;
+}
+
+.is-article .main-content #목차 + ul {
+  padding-left: 0;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+
+  li {
+    margin: 0;
+  }
+
+  li::before {
+    content: none;
+  }
+
+  a {
     display: block;
+    padding: 0.3rem 0;
+    color: $grey;
+    text-decoration: none;
+
+    &:hover {
+      color: $blue;
+    }
   }
 
-  .guide-nav-footer {
-    padding: 0.85rem 1rem 1.1rem;
+  ul {
+    margin: 0;
+    padding-left: 1rem;
+  }
+}
+
+@media (max-width: $below-md) {
+  .is-article .main-content #목차 + ul ul {
+    display: none;
+  }
+}
+
+@media (min-width: $md) and (max-width: $rail-min - 0.0625rem) {
+  .is-article .main-content #목차 + ul {
+    columns: 2;
+    column-gap: 2rem;
+
+    li {
+      break-inside: avoid;
+    }
+  }
+}
+
+@media screen and (min-width: $rail-min) {
+  .is-article .main-content #목차,
+  .is-article .main-content #목차 + ul {
+    position: fixed;
+    left: calc((100% - #{$page-width}) / 2 + #{$nav-width + $content-width});
+    width: $rail-width - 1rem;
+    margin: 0;
+  }
+
+  .is-article .main-content #목차 {
+    top: 5.75rem;
+    padding-left: 0.9rem;
+  }
+
+  .is-article .main-content #목차 + ul {
+    top: 7.75rem;
+    max-height: calc(100vh - 9.5rem);
+    overflow-y: auto;
+    border-left: 1px solid $line;
+    font-size: 0.8125rem;
+
+    a {
+      padding: 0.3rem 0.5rem 0.3rem 0.9rem;
+    }
+
+    ul {
+      padding-left: 0;
+    }
+
+    ul a {
+      padding-left: 1.75rem;
+    }
+
+    a.is-current {
+      color: $blue;
+      font-weight: 600;
+      box-shadow: inset 3px 0 0 $blue;
+    }
+  }
+
+  // The divider that separated the inline list from the article.
+  .is-article .main-content #목차 + ul + hr {
+    display: none;
+  }
+}
+
+// Lists of documents: the home page and category pages
+
+// The site title sits right above the home page's own title, and these lists need
+// no label on screen. Screen readers and search engines still get the headings.
+.is-home .main-content h1,
+.is-home .main-content #목차,
+.is-category .main-content #소개,
+.is-category .main-content #목차 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+
+  .anchor-heading {
+    display: none;
+  }
+}
+
+.is-home .main-content #목차 + ul,
+.is-category .main-content #목차 + ul {
+  margin-top: 2rem;
+  padding-left: 0;
+  border-top: 1px solid $ink;
+
+  li {
+    margin: 0;
+  }
+
+  li::before {
+    content: none;
+  }
+
+  a {
+    color: $ink;
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  a:hover {
+    color: $blue;
+  }
+
+  > li {
+    border-bottom: 1px solid $line;
+  }
+
+  ul {
+    margin: 0;
+    padding-left: 0;
+  }
+}
+
+.is-home .main-content #목차 + ul {
+  // The whole row is the link.
+  > li {
+    position: relative;
+    padding: 1rem 0;
+    color: $grey;
+
+    @media (min-width: $md) {
+      display: grid;
+      grid-template-columns: 12rem 1fr;
+      align-items: baseline;
+    }
+  }
+
+  a {
+    display: block;
+    font-size: 1.1875rem;
+    font-weight: 700;
+
+    &::after {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      content: "";
+    }
+  }
+
+  > li:hover a {
+    color: $blue;
+  }
+}
+
+.is-category .main-content #목차 + ul {
+  a {
+    display: block;
+    padding: 0.7rem 0;
+  }
+
+  // A document with sub-documents, e.g. 캐싱 > Redis.
+  a + ul {
+    padding-left: 1.5rem;
+  }
+
+  // A plain label with documents under it.
+  > li.is-group {
+    padding: 1.5rem 0 1rem;
+    color: $grey;
+    font-size: 0.9375rem;
+
+    @media (min-width: $md) {
+      display: grid;
+      grid-template-columns: 12rem 1fr;
+      align-items: baseline;
+      padding: 0.6rem 0;
+
+      a {
+        padding: 0.4rem 0;
+      }
+    }
+
+    a {
+      font-size: 1.0625rem;
+    }
+  }
+}
+
+// Home
+
+.is-home .main-content {
+  h2 {
+    font-size: 1.25rem !important;
+  }
+
+  // Badges: the sidebar and header already carry the license and the GitHub link.
+  h1 + p {
+    display: none;
+  }
+
+  > main > p {
+    max-width: 44rem;
+  }
+
+  #목차 + ul + p {
+    margin-top: 1.75rem;
+  }
+}
+
+.question-chain {
+  margin-top: 1rem;
+  margin-bottom: 1.75rem;
+  color: $ink;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.3;
+
+  ul {
+    margin: 0;
+    padding-left: 0;
+  }
+
+  li {
+    position: relative;
+    margin: 0;
+  }
+
+  > ul > li::before {
+    content: none;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  a:hover {
+    color: $blue;
+  }
+
+  > ul {
+    font-size: 1.875rem;
+  }
+
+  ul ul {
+    padding-left: 2.6rem;
+    font-size: 1.3125rem;
+
+    > li {
+      padding-top: 1.1rem;
+    }
+
+    > li::before {
+      position: absolute;
+      top: 0.3rem;
+      left: -2.5rem;
+      width: 2.1rem;
+      height: 2.05rem;
+      margin: 0;
+      background: $hook center / contain no-repeat;
+      content: "";
+    }
+  }
+
+  // Sizes are set per level, so the third must not inherit the second's.
+  ul ul ul {
+    font-size: 1em;
+  }
+
+  @media (min-width: $md) {
+    > ul {
+      font-size: 2.25rem;
+    }
+
+    ul ul {
+      padding-left: 4.5rem;
+      font-size: 1.625rem;
+
+      > li {
+        padding-top: 1.35rem;
+      }
+
+      > li::before {
+        top: 0.1rem;
+        left: -3.9rem;
+        width: 3.3rem;
+        height: 3.16rem;
+      }
+    }
+
+    ul ul ul {
+      font-size: 1em;
+    }
+  }
+
+  @media (min-width: $rail-min) {
+    > ul {
+      font-size: 2.875rem;
+    }
   }
 }
