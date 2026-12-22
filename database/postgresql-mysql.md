@@ -32,10 +32,10 @@ PostgreSQL과 MySQL 비교 질문은 **같은 관계형 데이터베이스라도
 
 보통 다음 흐름으로 이어집니다.
 
-- 둘 다 MVCC인데 무엇이 다른가
-- 같은 UUID PK인데 왜 MySQL에서 더 비싸다고 하는가
-- JSON, 확장 기능, 복제 운영은 어떻게 다른가
-- 우리 서비스에는 어느 쪽이 더 자연스러운가
+- "둘 다 MVCC인데 무엇이 다른가요?"
+- "같은 UUID PK인데 왜 MySQL에서 더 비싸다고 하나요?"
+- "JSON, 확장 기능, 복제 운영은 어떻게 다른가요?"
+- "우리 서비스에는 어느 쪽이 더 자연스러운가요?"
 
 이 문서는 **엔진 선택론보다 구현·운영 관점**에 집중합니다.  
 관계형 모델과 SQL의 기본은 [RDBMS와 SQL](sql-and-rdbms.md), 스키마 설계는 [데이터 모델링](data-modeling.md), 성능 튜닝은 [데이터베이스 최적화](optimization.md) 문서에서 다룹니다.
@@ -88,7 +88,7 @@ InnoDB는 행을 **클러스터드 인덱스 안에서 제자리 갱신**하고,
 | 증상 | 테이블·인덱스 bloat, 스캔 느려짐 | undo tablespace 증가, 오래된 스냅샷 읽기 느려짐 |
 | 대응 | `idle_in_transaction_session_timeout`, 장기 트랜잭션 모니터링 | 트랜잭션을 짧게 끊기, history list length 모니터링 |
 
-"PostgreSQL과 MySQL의 MVCC 차이는?"이라는 질문에는 이 한 문장으로 시작하면 됩니다. **"PostgreSQL은 새 버전을 테이블에 쌓고 VACUUM이 치우며, InnoDB는 제자리에서 고치고 옛 버전을 undo log에 둔 뒤 purge가 치운다."**
+**"PostgreSQL과 MySQL의 MVCC는 무엇이 다른가요?"** PostgreSQL은 새 버전을 테이블에 쌓고 VACUUM이 치우며, InnoDB는 제자리에서 고치고 옛 버전을 undo log에 둔 뒤 purge가 치웁니다.
 
 ### 격리 수준 동작 차이
 

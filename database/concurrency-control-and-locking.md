@@ -179,7 +179,7 @@ COMMIT;
 - **단점:** 락을 오래 잡으면 처리량이 떨어집니다.
 - **단점:** 필요 이상으로 넓은 조건을 잠그면 불필요한 대기가 생깁니다.
 
-`FOR UPDATE`로 행을 잠가도 **다른 트랜잭션의 일반 `SELECT`는 막히지 않습니다.** PostgreSQL과 InnoDB의 일반 `SELECT`는 MVCC 스냅샷을 읽으므로 락을 기다리지 않고 잠기기 전 커밋된 값을 봅니다. 막히는 것은 같은 행을 수정하거나 `FOR UPDATE`/`FOR SHARE`로 읽으려는 요청뿐입니다. "락을 걸었는데 왜 다른 조회는 되나요?"라는 꼬리질문에 이렇게 답하면 됩니다.
+**"락을 걸었는데 왜 다른 조회는 되나요?"** `FOR UPDATE`로 행을 잠가도 **다른 트랜잭션의 일반 `SELECT`는 막히지 않습니다.** PostgreSQL과 InnoDB의 일반 `SELECT`는 MVCC 스냅샷을 읽으므로 락을 기다리지 않고 잠기기 전 커밋된 값을 봅니다. 막히는 것은 같은 행을 수정하거나 `FOR UPDATE`/`FOR SHARE`로 읽으려는 요청뿐입니다.
 
 MySQL 문서도 "읽고 나서 관련 데이터를 수정할 거면 일반 `SELECT` 만으로는 충분하지 않다"고 설명합니다.[^mysql-locking-reads] PostgreSQL도 `SELECT FOR UPDATE` 가 row-level lock을 획득하며, 다른 트랜잭션의 수정과 충돌할 수 있다고 설명합니다.[^postgres-explicit-locking]
 

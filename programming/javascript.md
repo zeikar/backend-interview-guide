@@ -85,7 +85,7 @@ JavaScript는 보통 단일 스레드로 코드를 실행하지만, I/O나 타�
 
 Task와 Microtask 구분은 HTML 명세의 이벤트 루프 용어입니다.[^mdn-event-loop] 핵심 규칙은 "현재 작업이 끝나면 Microtask를 모두 비운 뒤 다음 Task로 넘어간다"입니다.
 
-면접에서는 "JavaScript는 싱글 스레드인데 어떻게 비동기를 처리하나요?" 같은 질문이 자주 나옵니다. 이때 **런타임 + 큐 + 이벤트 루프** 구조로 답하고, 백엔드 면접이라면 아래 Node.js 동작까지 이어서 설명합니다. 운영체제 수준의 I/O 멀티플렉싱(epoll, kqueue)은 [네트워크 I/O와 이벤트 루프 (Network I/O and Event Loop)](network-io-and-event-loop.md)에서 다룹니다.
+**"JavaScript는 싱글 스레드인데 어떻게 비동기를 처리하나요?"** JavaScript 코드는 한 스레드에서 실행되고, I/O와 타이머는 런타임이 맡습니다. 작업이 끝나면 콜백이 큐에 들어가고, 스택이 비면 이벤트 루프가 꺼내 실행합니다. 백엔드 면접이라면 아래 Node.js 동작까지 이어서 설명합니다. 운영체제 수준의 I/O 멀티플렉싱(epoll, kqueue)은 [네트워크 I/O와 이벤트 루프 (Network I/O and Event Loop)](network-io-and-event-loop.md)에서 다룹니다.
 
 ### Node.js 이벤트 루프 단계
 

@@ -95,7 +95,7 @@ Repeatable Read는 엔진마다 구현이 달라서, 차이를 엔진별로 설�
 - **PostgreSQL Serializable**은 SSI(Serializable Snapshot Isolation)로 읽기-쓰기 의존성을 추적해, 직렬 순서로 설명할 수 없는 조합이면 한쪽을 `could not serialize access` 오류로 롤백합니다. 락 대기가 늘기보다 **재시도가 필요한 실패가 늘어나는** 방식입니다.
 - **InnoDB Serializable**은 autocommit이 꺼진 명시적 트랜잭션 안에서 일반 `SELECT`를 공유 락 읽기로 바꿔 락으로 막습니다.[^mysql-iso]
 
-그래서 "RR과 Serializable의 차이"는 **RR은 일관된 스냅샷 읽기를 보장하지만, 읽은 조건을 근거로 서로 다른 행을 쓰는 충돌(write skew)은 감지하지 못하므로 여러 행에 걸친 불변식은 Serializable이나 명시적 락(`SELECT ... FOR UPDATE`, 제약 조건)으로 지켜야 한다**고 답하면 됩니다. Serializable을 쓰면 애플리케이션이 serialization failure를 재시도하도록 만들어야 합니다.
+**"RR과 Serializable은 무엇이 다른가요?"** RR은 일관된 스냅샷 읽기를 보장하지만, 읽은 조건을 근거로 서로 다른 행을 쓰는 **충돌(write skew)은 감지하지 못합니다.** 그래서 여러 행에 걸친 불변식은 Serializable이나 명시적 락(`SELECT ... FOR UPDATE`, 제약 조건)으로 지켜야 합니다. Serializable을 쓰면 애플리케이션이 serialization failure를 재시도하도록 만들어야 합니다.
 
 ---
 

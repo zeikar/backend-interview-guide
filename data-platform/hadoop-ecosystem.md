@@ -160,7 +160,7 @@ Hive를 RDBMS처럼 설명하면 어색해집니다.
 - **RDBMS:** 낮은 지연의 트랜잭션 처리
 - **Hive:** 대규모 데이터셋에 대한 분석 질의
 
-"요즘도 Hive를 쓰나요?"라는 질문에는 실행 엔진과 테이블 포맷을 나눠 답합니다. Hive 4.0에서 MapReduce 실행 엔진은 deprecated, Hive on Spark는 제거되어 실행은 Tez 중심이 되었고, Iceberg 테이블 지원이 크게 늘었습니다.[^hive-4] 특히 **Hive 메타스토어**는 Spark, Trino 같은 다른 엔진도 테이블 정보를 찾는 카탈로그로 널리 쓰여 왔습니다.
+**"요즘도 Hive를 쓰나요?"** 네, 다만 실행 엔진과 테이블 포맷이 달라졌습니다. Hive 4.0에서 MapReduce 실행 엔진은 deprecated, Hive on Spark는 제거되어 실행은 Tez 중심이 되었고, Iceberg 테이블 지원이 크게 늘었습니다.[^hive-4] 특히 **Hive 메타스토어**는 Spark, Trino 같은 다른 엔진도 테이블 정보를 찾는 카탈로그로 널리 쓰여 왔습니다.
 
 분석 시스템의 큰 그림은 [OLTP와 OLAP (OLTP vs OLAP)](oltp-vs-olap.md) 문서에서 다룹니다.
 

@@ -80,7 +80,7 @@ Pod를 직접 만들기보다 목적에 맞는 컨트롤러에 맡깁니다.[^k8
 | DaemonSet | 노드마다 Pod 1개 | 로그 수집, 모니터링 에이전트, CNI |
 | Job / CronJob | 완료될 때까지 실행, 실패 시 재시도 / 일정에 따라 Job 생성 | 배치, 마이그레이션, 정기 작업 |
 
-"Deployment와 StatefulSet 차이는?"이라는 질문에는 **Pod가 서로 교체 가능한가**로 답하면 됩니다. Deployment의 Pod는 아무거나 죽고 새로 떠도 되지만, StatefulSet의 Pod는 재시작돼도 같은 이름과 같은 볼륨을 다시 붙잡습니다. 다만 StatefulSet이 복제나 장애 조치까지 해 주지는 않으므로, 상태 저장 시스템은 Operator나 관리형 서비스를 함께 검토합니다. 정기 작업의 중복 실행 문제는 [작업 스케줄링과 워크플로우 (Job Scheduling and Workflows)](job-scheduling-and-workflows.md)에서 다룹니다.
+**"Deployment와 StatefulSet은 무엇이 다른가요?"** Pod를 서로 교체할 수 있는지가 다릅니다. Deployment의 Pod는 아무거나 죽고 새로 떠도 되지만, StatefulSet의 Pod는 재시작돼도 같은 이름과 같은 볼륨을 다시 붙잡습니다. 다만 StatefulSet이 복제나 장애 조치까지 해 주지는 않으므로, 상태 저장 시스템은 Operator나 관리형 서비스를 함께 검토합니다. 정기 작업의 중복 실행 문제는 [작업 스케줄링과 워크플로우 (Job Scheduling and Workflows)](job-scheduling-and-workflows.md)에서 다룹니다.
 
 ### Service
 

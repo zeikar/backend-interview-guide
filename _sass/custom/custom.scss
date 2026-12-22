@@ -499,6 +499,17 @@ body {
   }
 }
 
+// Keep a question close to the list that answers it, and apart from the one before.
+.main-content p.is-question + ul,
+.main-content p.is-question + ol {
+  margin-top: -0.5rem;
+}
+
+.main-content ul + p.is-question,
+.main-content ol + p.is-question {
+  margin-top: 1.75rem;
+}
+
 .main-content li.is-question::before {
   width: 1.15rem;
   height: 1.05rem;

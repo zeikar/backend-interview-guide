@@ -74,7 +74,7 @@ MongoDB의 성능 질문은 대부분 인덱스에서 시작합니다. 인덱스
 - **`w: 1`:** primary에 반영되면 응답합니다. 빠르지만 failover 시 복제되지 않은 쓰기가 롤백될 수 있습니다.
 - **`w: "majority"`:** 데이터를 가진 투표 노드의 과반에 반영된 뒤 응답합니다. failover 뒤에도 살아남는 쓰기입니다.
 
-현재 MongoDB의 **암묵적 기본 write concern은 `w: "majority"`** 입니다. 단, arbiter가 있고 데이터를 가진 투표 노드 수가 투표 과반 이하이면(예: Primary-Secondary-Arbiter 구성) 기본값이 `w: 1`이 됩니다.[^mongodb-write-concern] 그래서 "기본 설정이면 안전한가요?"에는 **배포 구성에 따라 달라진다**고 답합니다.
+**"기본 설정이면 안전한가요?"** 배포 구성에 따라 다릅니다. 현재 MongoDB의 **암묵적 기본 write concern은 `w: "majority"`** 입니다. 단, arbiter가 있고 데이터를 가진 투표 노드 수가 투표 과반 이하이면(예: Primary-Secondary-Arbiter 구성) 기본값이 `w: 1`이 됩니다.[^mongodb-write-concern]
 
 ---
 

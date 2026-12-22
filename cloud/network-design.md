@@ -30,10 +30,10 @@ nav_order: 5
 
 보통 다음 질문으로 이어집니다.
 
-- 어떤 리소스가 public subnet에 있어야 하는가
-- DB와 캐시는 왜 private subnet에 두는가
-- ingress와 egress를 어떻게 통제하는가
-- 내부 서비스 통신과 외부 사용자 트래픽을 어떻게 나누는가
+- "어떤 리소스가 public subnet에 있어야 하나요?"
+- "DB와 캐시는 왜 private subnet에 두나요?"
+- "ingress와 egress를 어떻게 통제하나요?"
+- "내부 서비스 통신과 외부 사용자 트래픽을 어떻게 나누나요?"
 
 이 문서의 핵심은 **노출 면과 통신 경로를 의도적으로 제한하는가**입니다.
 
@@ -189,7 +189,7 @@ private subnet의 리소스가 외부로 나가야 하지만 외부에서 직접
 
 핵심은 NAT가 **외부에서 private subnet으로 직접 들어오는 통로를 만드는 것이 아니라**, private subnet의 아웃바운드 연결을 가능하게 한다는 점입니다.
 
-"NAT Gateway는 어디에 두고, AZ 장애 때는 어떻게 되나요?"라는 꼬리질문도 이어집니다. 전통적인 zonal NAT Gateway는 하나의 AZ에 속하므로 **AZ마다 public subnet에 하나씩** 두고, 각 AZ의 private subnet은 같은 AZ의 NAT로 라우팅합니다. NAT를 하나만 두면 그 AZ 장애 때 다른 AZ의 아웃바운드도 끊기고, AZ 간 데이터 전송 비용도 생깁니다. AWS는 public subnet 없이 VPC 단위로 생성해 워크로드가 있는 AZ로 자동 확장되는 regional NAT Gateway도 제공하므로, 새로 구성한다면 이 선택지도 함께 비교합니다.[^aws-nat-regional]
+**"NAT Gateway는 어디에 두고, AZ 장애 때는 어떻게 되나요?"** 전통적인 zonal NAT Gateway는 하나의 AZ에 속하므로 **AZ마다 public subnet에 하나씩** 두고, 각 AZ의 private subnet은 같은 AZ의 NAT로 라우팅합니다. NAT를 하나만 두면 그 AZ 장애 때 다른 AZ의 아웃바운드도 끊기고, AZ 간 데이터 전송 비용도 생깁니다. AWS는 public subnet 없이 VPC 단위로 생성해 워크로드가 있는 AZ로 자동 확장되는 regional NAT Gateway도 제공하므로, 새로 구성한다면 이 선택지도 함께 비교합니다.[^aws-nat-regional]
 
 ### Private Endpoint
 
@@ -202,7 +202,7 @@ private subnet의 리소스가 외부로 나가야 하지만 외부에서 직접
 | 비용 | 추가 요금 없음 | 시간당 요금 + 처리 데이터량 요금 |
 | 온프레미스, 피어링 VPC에서 접근 | 불가 | 가능 |
 
-"private subnet에서 S3로 가는 트래픽 때문에 NAT 비용이 많이 나와요."라는 상황의 기본 답은 **S3 gateway endpoint**입니다. 추가 요금 없이 NAT를 우회하기 때문입니다.[^aws-s3-gateway-endpoint] 온프레미스에서도 같은 경로로 S3에 접근해야 할 때만 interface endpoint를 더합니다.[^aws-privatelink] DB는 보통 private subnet과 내부 IP 경로로 접근하며, endpoint 지원 여부는 서비스별로 다릅니다.
+**"private subnet에서 S3로 가는 트래픽 때문에 NAT 비용이 많이 나와요."** **S3 gateway endpoint**를 먼저 검토합니다. 추가 요금 없이 NAT를 우회하기 때문입니다.[^aws-s3-gateway-endpoint] 온프레미스에서도 같은 경로로 S3에 접근해야 할 때만 interface endpoint를 더합니다.[^aws-privatelink] DB는 보통 private subnet과 내부 IP 경로로 접근하며, endpoint 지원 여부는 서비스별로 다릅니다.
 
 정리하면 **어떤 트래픽은 NAT를 거치고, 어떤 트래픽은 internal LB나 VPC endpoint가 더 나은지**를 트래픽 종류별로 나눠 설명할 수 있어야 합니다.
 

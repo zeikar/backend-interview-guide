@@ -223,7 +223,7 @@ Kafka를 설명할 때 `at-most-once`, `at-least-once`, `exactly-once`를 구분
 | At-least-once | 가능 | 없음 | 처리 후 커밋하고 중복은 애플리케이션이 막음 |
 | Exactly-once | 없음 | 없음 | Kafka 안에서 읽고 쓰는 구간에서 transaction으로 성립 |
 
-"exactly-once는 어떤 조합에서 성립하나요?"라는 꼬리질문에는 다음 세 요소로 답합니다.[^kafka-design]
+**"exactly-once는 어떤 조합에서 성립하나요?"** 다음 세 요소를 함께 씁니다.[^kafka-design]
 
 1. **Transactional producer:** `transactional.id`를 설정해 여러 partition에 대한 쓰기를 하나의 transaction으로 묶습니다.
 2. **Offset commit도 같은 transaction에:** 입력 topic의 consumer offset 커밋을 출력 쓰기와 같은 transaction에 넣어, "읽고-가공하고-쓰기(consume-transform-produce)"가 함께 성공하거나 함께 취소되게 합니다.
