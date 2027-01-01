@@ -15,7 +15,7 @@ permalink: /data-platform/
 
 ## 목차
 
-- [OLTP와 OLAP (OLTP vs OLAP)](oltp-vs-olap.md)
+- [OLTP와 OLAP 차이 (OLTP vs OLAP)](oltp-vs-olap.md)
 - [분산 데이터 처리 (Distributed Data Processing)](distributed-data-processing.md)
 - [하둡 생태계 (Hadoop Ecosystem)](hadoop-ecosystem.md)
 - [스트림 처리 (Stream Processing)](stream-processing.md)

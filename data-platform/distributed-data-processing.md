@@ -134,7 +134,7 @@ CDC는 보통 **DB 변경 로그(WAL, binlog)를 읽는 방식**으로 설명합
 - 캐시/조회 모델 갱신
 - 다른 서비스로의 비동기 데이터 전파
 
-여기서 데이터 웨어하우스, lake, 실시간 분석 저장소가 왜 필요한지는 [OLTP와 OLAP (OLTP vs OLAP)](oltp-vs-olap.md) 문서에서 서비스 트랜잭션 시스템과 분석 시스템의 경계와 함께 설명합니다. CDC 이벤트를 받아 집계·조인하는 처리 계층은 [스트림 처리 (Stream Processing)](stream-processing.md) 문서와 연결됩니다.
+여기서 데이터 웨어하우스, lake, 실시간 분석 저장소가 왜 필요한지는 [OLTP와 OLAP 차이 (OLTP vs OLAP)](oltp-vs-olap.md) 문서에서 서비스 트랜잭션 시스템과 분석 시스템의 경계와 함께 설명합니다. CDC 이벤트를 받아 집계·조인하는 처리 계층은 [스트림 처리 (Stream Processing)](stream-processing.md) 문서와 연결됩니다.
 
 CDC의 장점과 주의점은 다음과 같습니다.
 

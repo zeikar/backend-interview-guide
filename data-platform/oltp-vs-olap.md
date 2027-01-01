@@ -1,20 +1,22 @@
 ---
-title: OLTP와 OLAP (OLTP vs OLAP)
-description: OLTP vs OLAP 면접 질문에서 이어지는 row store와 column store, read replica 분석의 한계, 스타 스키마, warehouse와 lakehouse를 비교합니다.
+title: OLTP와 OLAP 차이 (OLTP vs OLAP)
+description: OLTP와 OLAP의 뜻과 차이를 비교표와 SQL 예시로 정리하고, 면접에서 이어지는 row store와 column store, 스타 스키마, warehouse와 lakehouse까지 다룹니다.
 parent: 데이터 플랫폼
 nav_order: 1
 redirect_from:
   - /database/oltp-vs-olap/
 ---
 
-# OLTP와 OLAP (OLTP vs OLAP)
+# OLTP와 OLAP 차이 (OLTP vs OLAP)
 
 ## 목차
 
 - [OLTP와 OLAP을 왜 묻는가](#oltp와-olap을-왜-묻는가)
 - [OLTP란](#oltp란)
+  - [OLTP 예시](#oltp-예시)
 - [OLAP이란](#olap이란)
-- [OLTP와 OLAP 비교](#oltp와-olap-비교)
+  - [OLAP 예시](#olap-예시)
+- [OLTP와 OLAP 차이](#oltp와-olap-차이)
 - [Row Store와 Column Store](#row-store와-column-store)
 - [별도 OLAP 시스템 전에 쓸 수 있는 선택지](#별도-olap-시스템-전에-쓸-수-있는-선택지)
 - [Data Warehouse, Data Lake, Lakehouse](#data-warehouse-data-lake-lakehouse)
@@ -29,14 +31,11 @@ redirect_from:
 
 ## OLTP와 OLAP을 왜 묻는가
 
+**OLTP**는 주문이나 결제처럼 서비스의 상태를 바꾸는 짧은 트랜잭션을 처리하고, **OLAP**은 그렇게 쌓인 데이터를 대량으로 읽어 집계하고 분석합니다. 같은 주문 데이터라도 "이 주문을 결제 완료로 바꾼다"는 OLTP, "이번 달 카테고리별 매출을 구한다"는 OLAP입니다.
+
 많은 백엔드 면접에서 "서비스 DB와 분석 DB를 왜 분리하느냐"가 꼬리질문으로 이어집니다.
 
 이때 핵심은 **트랜잭션 처리와 분석 질의는 요구사항이 다르다**는 점을 설명하는 것입니다.
-
-예를 들어:
-
-- 주문 생성, 결제 승인, 재고 차감은 OLTP 워크로드입니다.
-- 일별 매출 집계, 코호트 분석, 리텐션 대시보드는 OLAP 워크로드입니다.
 
 이 문서는 **데이터베이스를 어떤 질의 패턴과 저장 구조로 운영할지**를 설명합니다. 서비스 DB의 변경을 분석 시스템으로 옮기는 CDC와 Outbox는 [분산 데이터 처리 (Distributed Data Processing)](distributed-data-processing.md), 대용량 배치 처리 엔진은 [하둡 생태계 (Hadoop Ecosystem)](hadoop-ecosystem.md), 실시간 집계 파이프라인은 [스트림 처리 (Stream Processing)](stream-processing.md) 문서에서 다룹니다.
 
@@ -53,13 +52,6 @@ redirect_from:
 - 강한 정합성과 트랜잭션이 중요
 - 지연 시간이 짧아야 함
 
-대표 예시는 다음과 같습니다.
-
-- 회원 가입
-- 주문 생성
-- 결제 승인
-- 재고 차감
-
 OLTP 시스템은 다음 기준으로 설명합니다.
 
 - **핵심 목표:** 정확한 상태 전이와 낮은 지연
@@ -67,6 +59,26 @@ OLTP 시스템은 다음 기준으로 설명합니다.
 - **주의점:** 무거운 집계와 전체 스캔을 같이 얹으면 본업 트랜잭션이 흔들릴 수 있음
 
 OLTP는 **비즈니스 상태를 안전하게 바꾸는 시스템**이라고 설명합니다.
+
+### OLTP 예시
+
+회원 가입, 주문 생성, 결제 승인, 재고 차감이 대표적입니다. 주문 한 건은 다음처럼 소수의 row만 읽고 바꿉니다.
+
+```sql
+BEGIN;
+
+-- 재고가 남아 있을 때만 차감한다. 변경된 row가 0개면 애플리케이션이 품절로 보고 ROLLBACK한다
+UPDATE inventory
+SET quantity = quantity - 1
+WHERE product_id = 42 AND quantity >= 1;
+
+INSERT INTO orders (user_id, product_id, amount, status)
+VALUES (1001, 42, 29000, 'CREATED');
+
+COMMIT;
+```
+
+재고 차감과 주문 생성이 함께 성공하거나 함께 취소되어야 하므로 트랜잭션이 중요합니다.
 
 ---
 
@@ -81,13 +93,6 @@ OLTP는 **비즈니스 상태를 안전하게 바꾸는 시스템**이라고 설
 - 지연보다 분석 효율과 대량 처리량이 중요
 - 실시간 트랜잭션보다 리포팅과 의사결정 지원이 중심
 
-대표 예시는 다음과 같습니다.
-
-- 일/주/월 매출 분석
-- 사용자 행동 로그 집계
-- 대시보드용 다차원 분석
-- 추천/ML용 feature 집계
-
 OLAP을 설명할 때 중요한 포인트는 다음과 같습니다.
 
 - **핵심 목표:** 대량 데이터에 대한 효율적인 읽기와 집계
@@ -96,9 +101,25 @@ OLAP을 설명할 때 중요한 포인트는 다음과 같습니다.
 
 OLAP은 **운영 트랜잭션을 처리하기 위한 DB**가 아니라 **분석과 리포팅을 위한 데이터 시스템**입니다.
 
+### OLAP 예시
+
+일/주/월 매출 분석, 사용자 행동 로그 집계, 코호트·리텐션 같은 대시보드용 다차원 분석, 추천/ML용 feature 집계가 대표적입니다. 카테고리별 월 매출은 다음처럼 1년 치 주문을 읽어 월·카테고리별 합계로 줄입니다.
+
+```sql
+SELECT d.month, p.category, SUM(f.amount) AS revenue
+FROM fact_orders f
+JOIN dim_date d ON f.date_key = d.date_key
+JOIN dim_product p ON f.product_key = p.product_key
+WHERE d.year = 2026
+GROUP BY d.month, p.category
+ORDER BY d.month, revenue DESC;
+```
+
+읽는 row는 많지만 필요한 컬럼은 몇 개뿐이라, 뒤에서 다루는 column store가 유리합니다. `fact_`와 `dim_` 테이블은 [스타 스키마](#분석용-스키마-스타-스키마)에서 설명합니다.
+
 ---
 
-## OLTP와 OLAP 비교
+## OLTP와 OLAP 차이
 
 | **항목** | **OLTP** | **OLAP** |
 | --- | --- | --- |

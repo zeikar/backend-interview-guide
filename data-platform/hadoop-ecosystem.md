@@ -37,7 +37,7 @@ redirect_from:
 - **계층 분리:** 저장, 실행, SQL, NoSQL이 왜 분리됐는지 구분할 수 있는가
 - **현대화 흐름:** Hadoop 이후 Spark, object storage, lakehouse로 어떻게 이어졌는지 설명할 수 있는가
 
-이 문서는 하둡을 **대규모 데이터 처리를 위한 저장·실행·질의 생태계**로 설명합니다. 클라우드에서는 EMR, Dataproc 같은 관리형 클러스터와 object storage 위에서 이 생태계를 운영하는 경우가 많아, 이 문서도 그 운영 관점을 함께 다룹니다. OLTP와 분석 시스템의 구분은 [OLTP와 OLAP (OLTP vs OLAP)](oltp-vs-olap.md), 운영 DB의 변경을 분석 계층으로 흘려보내는 CDC는 [분산 데이터 처리 (Distributed Data Processing)](distributed-data-processing.md#cdc-change-data-capture) 문서와 이어집니다.
+이 문서는 하둡을 **대규모 데이터 처리를 위한 저장·실행·질의 생태계**로 설명합니다. 클라우드에서는 EMR, Dataproc 같은 관리형 클러스터와 object storage 위에서 이 생태계를 운영하는 경우가 많아, 이 문서도 그 운영 관점을 함께 다룹니다. OLTP와 분석 시스템의 구분은 [OLTP와 OLAP 차이 (OLTP vs OLAP)](oltp-vs-olap.md), 운영 DB의 변경을 분석 계층으로 흘려보내는 CDC는 [분산 데이터 처리 (Distributed Data Processing)](distributed-data-processing.md#cdc-change-data-capture) 문서와 이어집니다.
 
 ---
 
@@ -162,7 +162,7 @@ Hive를 RDBMS처럼 설명하면 어색해집니다.
 
 **"요즘도 Hive를 쓰나요?"** 네, 다만 실행 엔진과 테이블 포맷이 달라졌습니다. Hive 4.0에서 MapReduce 실행 엔진은 deprecated, Hive on Spark는 제거되어 실행은 Tez 중심이 되었고, Iceberg 테이블 지원이 크게 늘었습니다.[^hive-4] 특히 **Hive 메타스토어**는 Spark, Trino 같은 다른 엔진도 테이블 정보를 찾는 카탈로그로 널리 쓰여 왔습니다.
 
-분석 시스템의 큰 그림은 [OLTP와 OLAP (OLTP vs OLAP)](oltp-vs-olap.md) 문서에서 다룹니다.
+분석 시스템의 큰 그림은 [OLTP와 OLAP 차이 (OLTP vs OLAP)](oltp-vs-olap.md) 문서에서 다룹니다.
 
 ---
 
